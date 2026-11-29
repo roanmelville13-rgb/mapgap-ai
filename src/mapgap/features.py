@@ -1,13 +1,16 @@
 """Per-tile features computed from PREDICTIONS ONLY (never ground truth).
 
-Three core features (SPEC.md section 6):
+Core features (SPEC.md section 6):
 1. Building coverage: predicted building pixels / valid pixels. This is *coverage*, not density.
-2. Connected-region anomaly: how much of the predicted area sits in unusually large blobs.
-   A blob is a "predicted region", never a confirmed building (CLAUDE.md rule 5).
-3. Shape irregularity: 1 minus the area-weighted compactness of predicted regions.
+2. Connected-region features: sizes of connected blobs of predicted building pixels. Touching
+   predicted footprints merge into one blob, so a blob is a "predicted region", never a confirmed
+   building (CLAUDE.md rule 5). Unusually large blobs may be several merged buildings.
+3. Shape irregularity: compactness (4*pi*A/P**2) and solidity (area / convex-hull area).
 
-Optional: confidence features from per-building scores (Google Open Buildings). If none are
-given, they are left out, never invented.
+Uncertainty features are only computed from real per-pixel probability maps. Google Open
+Buildings has none, so for this dataset they are skipped (never derived from binary masks).
+Per-building confidence scores are a different thing: they can be added as optional
+``confidence_*`` columns, and are kept out of the v1 risk score.
 
 How to test: ``pytest tests/test_features.py``
 """
@@ -15,13 +18,28 @@ How to test: ``pytest tests/test_features.py``
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from typing import Iterable, Sequence
 
 import numpy as np
+import pandas as pd
 from scipy import ndimage
 from skimage.measure import perimeter, regionprops
 
 from mapgap.data_loader import validate_mask
+
+# Columns that hold ground truth or evaluation results. Feature code must never see them.
+GROUND_TRUTH_MARKERS = ("gt_", "iou", "error", "fn_", "fp_", "tp", "label")
+
+
+def drop_ground_truth_columns(table: pd.DataFrame, keep: Iterable[str] = ()) -> pd.DataFrame:
+    """Remove any column that could carry ground-truth information.
+
+    A safety net for scripts that read shared metadata tables (e.g. ``tiles.csv`` has a
+    ``gt_coverage`` column). Columns listed in ``keep`` are never dropped.
+    """
+    keep = set(keep)
+    leaking = [c for c in table.columns if c not in keep and any(c.lower().startswith(m) for m in GROUND_TRUTH_MARKERS)]
+    return table.drop(columns=leaking)
 
 
 def building_coverage(mask: np.ndarray, valid: np.ndarray | None = None) -> float:
@@ -31,6 +49,8 @@ def building_coverage(mask: np.ndarray, valid: np.ndarray | None = None) -> floa
     """
     mask = validate_mask(mask)
     valid = np.ones_like(mask) if valid is None else validate_mask(valid, "valid")
+    if valid.shape != mask.shape:
+        raise ValueError(f"valid mask shape {valid.shape} does not match prediction shape {mask.shape}")
     n_valid = int(valid.sum())
     if n_valid == 0:
         return 0.0
@@ -55,34 +75,45 @@ def label_regions(mask: np.ndarray, connectivity: int = 1) -> tuple[np.ndarray, 
     return labels, areas
 
 
-def connected_region_features(mask: np.ndarray, connectivity: int = 1, large_region_factor: float = 5.0) -> dict[str, float]:
-    """Connected-region anomaly features for one tile.
+def connected_region_features(mask: np.ndarray, connectivity: int = 1, large_region_factor: float = 5.0,
+                              pixel_area_m2: float = 1.0) -> dict[str, float]:
+    """Connected-region features for one tile.
 
-    Returns ``n_regions``, ``largest_region_px``, ``median_region_px``, ``largest_to_median``
-    and ``large_region_share`` (share of predicted pixels in regions bigger than
-    ``large_region_factor`` x the median area). An empty mask returns zeros.
+    Returns:
+        ``n_regions``; ``largest_region_m2`` and ``median_region_m2`` (pixel counts x ``pixel_area_m2``);
+        ``largest_to_median`` (largest / median area); ``large_region_share``: share of predicted pixels
+        in regions bigger than ``large_region_factor`` x the tile's median region area; and
+        ``regions_per_ha``, a region count per hectare (a PROXY, not a building count).
+        An empty mask returns zeros. Regions cut by the tile edge are counted as they appear.
     """
+    mask = validate_mask(mask)
     _, areas = label_regions(mask, connectivity)
+    tile_ha = mask.size * pixel_area_m2 / 10_000
     if areas.size == 0:
-        return dict(n_regions=0, largest_region_px=0.0, median_region_px=0.0, largest_to_median=0.0, large_region_share=0.0)
+        return dict(n_regions=0, regions_per_ha=0.0, largest_region_m2=0.0, median_region_m2=0.0,
+                    largest_to_median=0.0, large_region_share=0.0)
     median = float(np.median(areas))
     largest = float(areas.max())
     large = areas[areas > large_region_factor * median]
     return dict(
         n_regions=int(areas.size),
-        largest_region_px=largest,
-        median_region_px=median,
+        regions_per_ha=float(areas.size / tile_ha) if tile_ha > 0 else 0.0,
+        largest_region_m2=largest * pixel_area_m2,
+        median_region_m2=median * pixel_area_m2,
         largest_to_median=largest / median,  # median >= 1 px, so never divides by zero
         large_region_share=float(large.sum() / areas.sum()),
     )
 
 
 def shape_features(mask: np.ndarray, connectivity: int = 1, min_region_px: int = 16) -> dict[str, float]:
-    """Shape irregularity features for one tile.
+    """Shape features for one tile, area-weighted so big regions count more than specks.
 
-    Compactness = 4*pi*area / perimeter**2 (1 for a circle, lower for irregular shapes). Pixel
-    edges make small regions look irregular, so regions under ``min_region_px`` are ignored.
-    Returns NaN values when no region is big enough, so the caller must decide how to treat them.
+    Compactness = 4*pi*area / perimeter**2 (1 for a circle, about 0.785 for a square, lower for
+    irregular shapes). Solidity = area / convex-hull area (1 for convex shapes). Pixel staircase
+    edges make tiny regions look irregular, so regions under ``min_region_px`` are ignored.
+
+    Returns NaN for every value when no region is big enough (e.g. an empty tile); the caller
+    decides how to handle that, nothing is guessed here.
     """
     labels, _ = label_regions(mask, connectivity)
     props = [p for p in regionprops(labels) if p.area >= min_region_px]
@@ -91,38 +122,61 @@ def shape_features(mask: np.ndarray, connectivity: int = 1, min_region_px: int =
     areas = np.array([p.area for p in props], dtype=float)
     compactness = []
     for p in props:
-        per = perimeter(p.image)
+        per = perimeter(np.pad(p.image, 1))  # pad so regions touching the bbox edge get a closed outline
         compactness.append(min(1.0, 4 * math.pi * p.area / per**2) if per > 0 else 1.0)
     compactness = np.array(compactness)
     solidity = np.array([p.solidity for p in props])
-    weighted_compactness = float((compactness * areas).sum() / areas.sum())
+    weights = areas / areas.sum()
+    weighted_compactness = float((compactness * weights).sum())
     return dict(
-        mean_compactness=float(compactness.mean()),
-        mean_solidity=float(solidity.mean()),
+        mean_compactness=weighted_compactness,
+        mean_solidity=float((solidity * weights).sum()),
         shape_irregularity=1.0 - weighted_compactness,
     )
 
 
-def confidence_features(confidences: Sequence[float] | None, low_threshold: float = 0.7) -> dict[str, float]:
-    """Per-building confidence features (e.g. Google Open Buildings scores).
+def uncertainty_features(probability_map: np.ndarray | None, threshold_band: float = 0.2) -> dict[str, float]:
+    """Pixel uncertainty from a REAL probability map: u = 1 - 2|p - 0.5|.
 
-    Returns an EMPTY dict when no confidences are available: missing probabilities are omitted,
-    never fabricated (CLAUDE.md rule 7). These are per-building scores, not per-pixel probabilities.
+    Returns an empty dict when no probability map exists: never fabricated from binary masks
+    (CLAUDE.md rule 7). This is a simple proxy, not calibrated model confidence.
+    """
+    if probability_map is None:
+        return {}
+    p = np.asarray(probability_map, dtype=float)
+    if p.ndim != 2:
+        raise ValueError(f"probability map must be 2-D, got shape {p.shape}")
+    if np.any((p < 0) | (p > 1)):
+        raise ValueError("probability map values must be in [0, 1]")
+    u = 1.0 - 2.0 * np.abs(p - 0.5)
+    return dict(mean_uncertainty=float(u.mean()), near_threshold_share=float((np.abs(p - 0.5) < threshold_band).mean()))
+
+
+def confidence_features(confidences: Sequence[float] | None, low_threshold: float = 0.7) -> dict[str, float]:
+    """Per-building confidence features (e.g. Google Open Buildings scores). Optional, not in v1 score.
+
+    Returns an EMPTY dict when no confidences are available. These are per-building scores,
+    not per-pixel probabilities.
     """
     if confidences is None or len(confidences) == 0:
         return {}
     c = np.asarray(confidences, dtype=float)
     if np.any((c < 0) | (c > 1)):
         raise ValueError("confidence values must be in [0, 1]")
-    return dict(mean_confidence=float(c.mean()), low_confidence_share=float((c < low_threshold).mean()))
+    return dict(confidence_mean=float(c.mean()), confidence_low_share=float((c < low_threshold).mean()))
 
 
 def extract_tile_features(prediction_mask: np.ndarray, valid: np.ndarray | None = None,
-                          confidences: Sequence[float] | None = None, connectivity: int = 1,
-                          large_region_factor: float = 5.0, min_region_px: int = 16) -> dict[str, float]:
-    """All features for one tile, as a flat dict (one row of the feature table)."""
+                          probability_map: np.ndarray | None = None, confidences: Sequence[float] | None = None,
+                          connectivity: int = 1, large_region_factor: float = 5.0, min_region_px: int = 16,
+                          pixel_area_m2: float = 1.0) -> dict[str, float]:
+    """All features for one tile, as a flat dict (one row of the feature table).
+
+    Takes only prediction-side inputs; there is deliberately no ground-truth argument.
+    """
     features: dict[str, float] = {"coverage": building_coverage(prediction_mask, valid)}
-    features.update(connected_region_features(prediction_mask, connectivity, large_region_factor))
+    features.update(connected_region_features(prediction_mask, connectivity, large_region_factor, pixel_area_m2))
     features.update(shape_features(prediction_mask, connectivity, min_region_px))
+    features.update(uncertainty_features(probability_map))
     features.update(confidence_features(confidences))
     return features

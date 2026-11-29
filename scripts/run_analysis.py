@@ -1,0 +1,120 @@
+"""Compute the per-tile feature table from AI predictions ONLY.
+
+Reads:  data/processed/tiles.csv (ground-truth columns are dropped on load),
+        data/predictions/predictions.csv, masks/, polygons/
+Writes: results/metrics/features.csv   one row per tile
+        results/metrics/feature_correlations.csv   Spearman correlations between core features
+        results/examples/feature_extremes.png   3 most extreme tiles for each feature
+
+No ground-truth mask or label file is opened by this script.
+Risk scoring will be added to this script in the next step (Week 2).
+
+Usage: python scripts/run_analysis.py
+"""
+
+from __future__ import annotations
+
+import sys
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+from PIL import Image
+
+from mapgap.config import load_config
+from mapgap.features import drop_ground_truth_columns, extract_tile_features, label_regions
+
+# feature -> (direction that counts as "extreme", label for the figure)
+EXTREMES = {
+    "coverage": ("high", "highest predicted building coverage"),
+    "largest_region_m2": ("high", "largest single predicted region"),
+    "largest_to_median": ("high", "highest largest/median region ratio"),
+    "large_region_share": ("high", "most predicted area in unusually large regions"),
+    "shape_irregularity": ("high", "most irregular shapes (lowest compactness)"),
+    "mean_solidity": ("low", "lowest solidity (most concave shapes)"),
+}
+
+
+def main() -> int:
+    cfg = load_config()
+    tiles = drop_ground_truth_columns(pd.read_csv(cfg.processed_dir / "tiles.csv"), keep=["label_licence"])
+    pred_dir = cfg.data_dir / "predictions"
+    preds = drop_ground_truth_columns(pd.read_csv(pred_dir / "predictions.csv"))
+    table = tiles[["tile_id", "region", "scene_id", "resolution_m", "valid_fraction", "image_path"]].merge(
+        preds[["tile_id", "mask_path", "polygons_path", "has_probability_map"]], on="tile_id", how="inner")
+    if table.empty:
+        print("No tiles with predictions found. Run prepare_dataset.py and prepare_predictions.py first.", file=sys.stderr)
+        return 1
+    if table["has_probability_map"].any():
+        print("Probability maps are listed, but loading them is not implemented yet.", file=sys.stderr)
+        return 1
+
+    rows = []
+    for t in table.itertuples(index=False):
+        mask = np.asarray(Image.open(pred_dir / t.mask_path)) > 0
+        polys = gpd.read_file(pred_dir / t.polygons_path)
+        confidences = polys["confidence"].to_numpy() if len(polys) else None
+        feats = extract_tile_features(
+            mask, valid=None,  # every tile has valid_fraction >= tiles.min_valid_fraction (checked in prepare_dataset)
+            probability_map=None,  # Google Open Buildings provides no per-pixel probabilities -> uncertainty skipped
+            confidences=confidences, connectivity=cfg.connectivity, large_region_factor=cfg.large_region_factor,
+            min_region_px=cfg.min_region_px, pixel_area_m2=t.resolution_m ** 2)
+        rows.append(dict(tile_id=t.tile_id, region=t.region, scene_id=t.scene_id, n_pred_polygons=len(polys), **feats))
+
+    features = pd.DataFrame(rows)
+    out = cfg.metrics_dir; out.mkdir(parents=True, exist_ok=True)
+    features.round(6).to_csv(out / "features.csv", index=False)
+    print(f"Wrote {len(features)} rows x {features.shape[1]} columns to {out / 'features.csv'}")
+    print(features.drop(columns=["tile_id", "region", "scene_id"]).describe().T[["mean", "min", "50%", "max"]].round(3).to_string())
+    print("NaN values per column:", features.isna().sum()[features.isna().sum() > 0].to_dict() or "none")
+
+    # How much do the features overlap? (Spearman rank correlation; predictions only, no ground truth)
+    core = ["coverage", "largest_region_m2", "largest_to_median", "large_region_share", "shape_irregularity", "mean_solidity"]
+    corr = features[core].corr(method="spearman").round(3)
+    corr.to_csv(out / "feature_correlations.csv")
+    print("Spearman correlation between features:\n" + corr.to_string())
+    print("Extreme tiles by scene:", features.groupby("scene_id")["coverage"].median().round(3).to_dict(), "(median coverage)")
+
+    save_extremes(features, table.set_index("tile_id"), cfg, pred_dir)
+    return 0
+
+
+def save_extremes(features: pd.DataFrame, table: pd.DataFrame, cfg, pred_dir) -> None:
+    """Grid: one row per feature, its 3 most extreme tiles, with predicted regions drawn.
+
+    Regions larger than ``large_region_factor`` x the tile median are filled red, others teal.
+    Ground truth is NOT shown: this checks what the features react to, not whether they are right.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+
+    fig, axes = plt.subplots(len(EXTREMES), 3, figsize=(12, 4.3 * len(EXTREMES)))
+    for row, (feat, (direction, label)) in enumerate(EXTREMES.items()):
+        ranked = features.dropna(subset=[feat]).sort_values([feat, "tile_id"], ascending=[direction == "low", True])
+        for col, rec in enumerate(ranked.head(3).itertuples(index=False)):
+            ax = axes[row, col]
+            rgb = np.asarray(Image.open(cfg.processed_dir / table.loc[rec.tile_id, "image_path"]).convert("RGB"))
+            labels, areas = label_regions(np.asarray(Image.open(pred_dir / table.loc[rec.tile_id, "mask_path"])) > 0, cfg.connectivity)
+            layer = np.zeros((*labels.shape, 4))
+            if areas.size:
+                large_ids = np.flatnonzero(areas > cfg.large_region_factor * np.median(areas)) + 1
+                is_large = np.isin(labels, large_ids)
+                layer[(labels > 0) & ~is_large] = (0.0, 0.6, 0.6, 0.45)
+                layer[is_large] = (0.9, 0.1, 0.1, 0.5)
+            ax.imshow(rgb); ax.imshow(layer); ax.axis("off")
+            ax.set_title(f"{rec.tile_id}\n{feat} = {getattr(rec, feat):.3g}", fontsize=9)
+        axes[row, 0].text(-0.06, 0.5, label, transform=axes[row, 0].transAxes, rotation=90, va="center", ha="right", fontsize=10)
+    fig.legend(handles=[Patch(color=(0, .6, .6, .6), label="predicted region"),
+                        Patch(color=(.9, .1, .1, .6), label=f"region > {cfg.large_region_factor:g} x tile median area")],
+               loc="lower center", ncol=2, fontsize=10)
+    fig.suptitle("3 most extreme tiles per feature (predictions only, no ground truth). Real data.", fontsize=12)
+    fig.tight_layout(rect=(0.02, 0.02, 1, 0.98), h_pad=2.0)
+    examples = cfg.results_dir / "examples"; examples.mkdir(parents=True, exist_ok=True)
+    fig.savefig(examples / "feature_extremes.png", dpi=100); plt.close(fig)
+    print(f"Wrote {examples / 'feature_extremes.png'}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

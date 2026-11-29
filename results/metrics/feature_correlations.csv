@@ -1,0 +1,7 @@
+,coverage,largest_region_m2,largest_to_median,large_region_share,shape_irregularity,mean_solidity
+coverage,1.0,0.761,0.779,0.591,0.74,-0.778
+largest_region_m2,0.761,1.0,0.849,0.698,0.791,-0.746
+largest_to_median,0.779,0.849,1.0,0.859,0.781,-0.765
+large_region_share,0.591,0.698,0.859,1.0,0.747,-0.636
+shape_irregularity,0.74,0.791,0.781,0.747,1.0,-0.89
+mean_solidity,-0.778,-0.746,-0.765,-0.636,-0.89,1.0

@@ -19,9 +19,11 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] `scripts/prepare_predictions.py`: Google Open Buildings → prediction masks + polygons, per-scene shift from non-tile cells
 - [x] `scripts/evaluate_predictions.py`: real IoU per tile → `results/metrics/`; overlays + alignment check in `results/examples/`
 - [x] Real result: pooled IoU 0.642 shift-corrected (0.569 uncorrected), tile IoU 0.20–0.79; 63 tests pass
+- [x] `features.py` finished (m² units, solidity, uncertainty only from real probability maps, ground-truth column guard)
+- [x] `scripts/run_analysis.py` → `results/metrics/features.csv` (48 tiles) + `feature_correlations.csv` + `results/examples/feature_extremes.png`; 72 tests pass
 
 ## Current
-- [ ] Week 1, Days 5–7: feature table from predictions only; decide primary error metric (1−IoU vs FN rate) before experiments
+- [ ] Week 2, Days 8–10: decide primary error metric (1−IoU vs FN rate) and dev/test scene split, then risk scoring
 
 ## Next
 ### Week 1: Data and foundation
@@ -45,8 +47,8 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] Connected-region anomaly (largest, median, largest/median ratio, share in large regions) (code + tests)
 - [x] Shape irregularity (compactness, solidity) (code + tests)
 - [x] Unit tests for the edge cases listed in CLAUDE.md
-- [ ] Feature table for all tiles (no ground truth used)
-- Milestone: per-tile feature CSV built from predictions only
+- [x] Feature table for all tiles (no ground truth used); 3 most extreme tiles per feature inspected
+- Milestone: per-tile feature CSV built from predictions only ✅ (2026-11-29)
 
 ### Week 2: Algorithm and experiments
 **Days 8–10: Risk scoring**
@@ -91,6 +93,15 @@ Update this file at the end of every session. Tick only what was actually run an
 - Date gap: labels 2018–19 vs Google v3 (2023 release); exact Google image dates unverified
 - Ground-truth labels miss some visible buildings (whole blocks in acc_d41d81_r010_c009), so some "false positives" will be real buildings (document; CLAUDE.md rule 8)
 - source.coop and Hugging Face are blocked from the cloud environment (Radiant MLHub S3 mirror works)
+
+## Findings to carry forward
+- Features overlap strongly (Spearman 0.59–0.89 with each other; `results/metrics/feature_correlations.csv`).
+  In dense tiles, touching predicted footprints merge into block-sized regions, so connected-region and shape
+  features mostly track coverage. The "combined vs coverage alone" comparison is therefore critical.
+- Almost all extreme tiles come from one scene (Accra d41d81, median coverage 0.58), so scene effects may dominate.
+- Possible improvement (not done): polygon-level features from Google's own footprints (e.g. largest polygon,
+  polygon compactness), which reflect merges *made by the model* rather than buildings that simply touch.
+- Uncertainty features skipped: no per-pixel probability maps. Per-building confidence is in `confidence_*` columns, not in the v1 score.
 
 ## Deliverables
 - [ ] A. Python analysis system (tiles + predictions → 0–100 review-priority score)
