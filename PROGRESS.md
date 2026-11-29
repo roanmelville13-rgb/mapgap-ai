@@ -15,9 +15,13 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] Real data loading in `data_loader.py`: remote COG window reads, label loading/repair, CRS + overlap checks, rasterising
 - [x] `scripts/prepare_dataset.py`: 10 random 128 m tiles (512 px, 0.25 m/px) from Accra a42435 → `data/processed/` + `tiles.csv`
 - [x] `results/examples/first_tile.png` + `tiles_overview.png`: GT lines up with roofs (checked by eye); 58 tests pass
+- [x] Scaled to 48 tiles from 4 scenes (2× Accra, Kampala, Dar es Salaam), label coverage 0–61%
+- [x] `scripts/prepare_predictions.py`: Google Open Buildings → prediction masks + polygons, per-scene shift from non-tile cells
+- [x] `scripts/evaluate_predictions.py`: real IoU per tile → `results/metrics/`; overlays + alignment check in `results/examples/`
+- [x] Real result: pooled IoU 0.642 shift-corrected (0.569 uncorrected), tile IoU 0.20–0.79; 63 tests pass
 
 ## Current
-- [ ] Week 1, Days 3–4: add Google Open Buildings predictions to the same tiles (with per-scene shift), compute IoU; decide primary metric
+- [ ] Week 1, Days 5–7: feature table from predictions only; decide primary error metric (1−IoU vs FN rate) before experiments
 
 ## Next
 ### Week 1: Data and foundation
@@ -30,11 +34,11 @@ Update this file at the end of every session. Tick only what was actually run an
 - Milestone: a genuine image + annotations load and line up ✅ (2026-11-29)
 
 **Days 3–4: Predictions and evaluation**
-- [ ] Get real predictions for the same tiles; convert to one mask format
-- [ ] Verify spatial alignment: estimate + apply one shift per scene (6-tile check done for a42435)
-- [x] Implement tile IoU, FP/FN pixels, with explicit empty-mask handling (unit-tested; not yet run on real tiles)
-- [x] Error overlay function (TP green / FP orange / FN red); not yet shown in the app
-- Milestone: real predictions compared against real ground truth
+- [x] Get real predictions for the same tiles; convert to one mask format
+- [x] Verify spatial alignment: one shift per scene, estimated on non-tile cells; checked by eye on 4 tiles
+- [x] Implement tile IoU, FP/FN pixels and rates, with explicit empty-mask rules (run on 48 real tiles)
+- [x] Error overlay (TP green / FP orange / FN red), saved for 8 random tiles; not yet in the app
+- Milestone: real predictions compared against real ground truth ✅ (2026-11-29)
 
 **Days 5–7: Feature extraction**
 - [x] Building coverage (code + tests)
@@ -83,9 +87,9 @@ Update this file at the end of every session. Tick only what was actually run an
 
 ## Blockers
 - No GitHub remote yet: repo is local only (needs Lucas to create/connect a GitHub repo)
-- Google polygons are shifted ~3–4.5 m from the drone labels; needs per-scene correction before IoU means anything
+- Shift correction done, but it is one translation per scene; small leftover misalignment remains on some tiles
 - Date gap: labels 2018–19 vs Google v3 (2023 release); exact Google image dates unverified
-- Ground-truth labels miss some visible buildings, so some "false positives" will be real buildings (document; CLAUDE.md rule 8)
+- Ground-truth labels miss some visible buildings (whole blocks in acc_d41d81_r010_c009), so some "false positives" will be real buildings (document; CLAUDE.md rule 8)
 - source.coop and Hugging Face are blocked from the cloud environment (Radiant MLHub S3 mirror works)
 
 ## Deliverables
@@ -97,8 +101,6 @@ Update this file at the end of every session. Tick only what was actually run an
 - [ ] F. Portfolio materials (screenshots / demo video / pitch), optional if time is short
 
 ## Still stubs / not done
-- `data_loader.estimate_scene_shift` raises NotImplementedError (logic is in `scripts/data_probe/offset.py`)
-- No `scripts/prepare_data.py`, `run_analysis.py`, `run_evaluation.py` yet
+- No `run_analysis.py` (features + scores) or `run_evaluation.py` (prioritisation experiment) yet
 - App pages other than Overview/About are placeholders
-- Only 1 scene so far: all 10 tiles are dense (GT coverage 0.33–0.50); need more scenes for low-density tiles
 - Visible unlabelled roofs in several tiles (e.g. r002_c009, r003_c011, r004_c006): labels are incomplete

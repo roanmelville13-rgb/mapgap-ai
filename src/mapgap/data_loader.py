@@ -218,10 +218,95 @@ def apply_shift(polygons: gpd.GeoDataFrame, dx_m: float, dy_m: float) -> gpd.Geo
     return shifted
 
 
-def estimate_scene_shift(prediction_polygons: gpd.GeoDataFrame, label_polygons: gpd.GeoDataFrame,
-                         max_shift_m: float = 6.0, step_m: float = 0.5) -> tuple[float, float]:
-    """Estimate one constant (dx, dy) shift per scene that best aligns predictions to labels.
+def download_if_missing(url: str, destination: Path | str) -> Path:
+    """Download ``url`` to ``destination`` unless the file already exists. Returns the path."""
+    import shutil
+    import urllib.request
 
-    STUB: prototype logic exists in ``scripts/data_probe/offset.py``; port it here in Week 1.
+    destination = Path(destination)
+    if destination.is_file() and destination.stat().st_size > 0:
+        return destination
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    tmp = destination.with_suffix(destination.suffix + ".part")
+    with urllib.request.urlopen(url, timeout=120) as response, open(tmp, "wb") as out:
+        shutil.copyfileobj(response, out)
+    tmp.rename(destination)
+    return destination
+
+
+def grid_cells_inside(footprint, size_m: float, buffer_m: float) -> list[tuple[int, int, tuple[float, float, float, float]]]:
+    """Square grid cells ``(row, col, bounds)`` lying fully inside ``footprint`` shrunk by ``buffer_m``.
+
+    The grid is anchored at multiples of ``size_m`` (in the footprint's projected CRS), so the same
+    cell always gets the same row/col and tiles never overlap.
     """
-    raise NotImplementedError("estimate_scene_shift is not implemented yet (see scripts/data_probe/offset.py)")
+    inner = footprint.buffer(-buffer_m)
+    if inner.is_empty:
+        return []
+    minx, miny, maxx, maxy = inner.bounds
+    x0, y0 = np.floor(minx / size_m) * size_m, np.floor(miny / size_m) * size_m
+    cells = []
+    for col, x in enumerate(np.arange(x0, maxx, size_m)):
+        for row, y in enumerate(np.arange(y0, maxy, size_m)):
+            bounds = (float(x), float(y), float(x + size_m), float(y + size_m))
+            if inner.contains(box(*bounds)):
+                cells.append((row, col, bounds))
+    return cells
+
+
+def _shift_scores(pred_big: list[np.ndarray], labels: list[np.ndarray], margin_px: int,
+                  shifts_px: list[tuple[int, int]]) -> dict[tuple[int, int], float]:
+    """Pooled IoU over all windows for each candidate (dx, dy) pixel shift."""
+    scores = {}
+    for dx, dy in shifts_px:
+        inter = union = 0
+        for big, lab in zip(pred_big, labels):
+            h, w = lab.shape
+            r0, c0 = margin_px + dy, margin_px - dx
+            shifted = big[r0:r0 + h, c0:c0 + w]
+            inter += int((shifted & lab).sum())
+            union += int((shifted | lab).sum())
+        scores[(dx, dy)] = inter / union if union else 0.0
+    return scores
+
+
+def estimate_scene_shift(prediction_polygons: gpd.GeoDataFrame, label_polygons: gpd.GeoDataFrame,
+                         windows: list[tuple[float, float, float, float]], resolution_m: float = 0.25,
+                         max_shift_m: float = 6.0) -> tuple[float, float, float, float]:
+    """Estimate one constant (dx, dy) in metres that best aligns predictions to labels in a scene.
+
+    Moving the predictions by (+dx east, +dy north) maximises the pooled IoU over ``windows``.
+    Pass windows that are NOT evaluation tiles, so test tiles never influence the correction.
+    This is registration only: the shift is recorded but never used as a risk feature.
+
+    Search: 1 m steps over +-``max_shift_m``, then ``resolution_m`` steps within +-1 m of the best.
+
+    Returns:
+        ``(dx_m, dy_m, iou_before, iou_after)`` pooled over the windows.
+    """
+    if not windows:
+        raise ValueError("estimate_scene_shift needs at least one registration window")
+    if prediction_polygons.crs != label_polygons.crs:
+        raise ValueError(f"CRS mismatch: predictions {prediction_polygons.crs} vs labels {label_polygons.crs}")
+    margin_px = int(np.ceil(max_shift_m / resolution_m)) + 1
+    margin_m = margin_px * resolution_m
+    pred_big, labels = [], []
+    for minx, miny, maxx, maxy in windows:
+        h, w = int(round((maxy - miny) / resolution_m)), int(round((maxx - minx) / resolution_m))
+        core = Affine(resolution_m, 0, minx, 0, -resolution_m, maxy)
+        big = Affine(resolution_m, 0, minx - margin_m, 0, -resolution_m, maxy + margin_m)
+        sel_l = label_polygons[label_polygons.intersects(box(minx, miny, maxx, maxy))]
+        sel_p = prediction_polygons[prediction_polygons.intersects(box(minx - margin_m, miny - margin_m, maxx + margin_m, maxy + margin_m))]
+        labels.append(polygons_to_mask(sel_l.geometry, core, (h, w)))
+        pred_big.append(polygons_to_mask(sel_p.geometry, big, (h + 2 * margin_px, w + 2 * margin_px)))
+
+    step = int(round(1.0 / resolution_m))
+    coarse = [(dx, dy) for dx in range(-margin_px + 1, margin_px, step) for dy in range(-margin_px + 1, margin_px, step)]
+    coarse_scores = _shift_scores(pred_big, labels, margin_px, coarse)
+    bx, by = max(coarse_scores, key=coarse_scores.get)
+    fine = [(dx, dy) for dx in range(bx - step, bx + step + 1) for dy in range(by - step, by + step + 1)
+            if abs(dx) < margin_px and abs(dy) < margin_px]
+    fine_scores = _shift_scores(pred_big, labels, margin_px, fine)
+    best = max(fine_scores, key=fine_scores.get)
+    before = _shift_scores(pred_big, labels, margin_px, [(0, 0)])[(0, 0)]
+    return best[0] * resolution_m, best[1] * resolution_m, before, fine_scores[best]

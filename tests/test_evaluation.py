@@ -44,3 +44,22 @@ def test_mismatched_shapes_raise(single_building):
 def test_error_overlay_colours(single_building, empty):
     ov = error_overlay(single_building, empty)  # all predicted pixels are false positives
     assert ov.shape == (64, 64, 4) and (ov[single_building][:, :3] == (255, 140, 0)).all()
+
+
+def test_both_empty_flagged(empty):
+    assert tile_metrics(empty, empty)["both_empty"] is True
+
+
+def test_fp_rate_uses_background(single_building, full):
+    m = tile_metrics(full, single_building)  # every background pixel predicted as building
+    assert m["fp_rate"] == 1.0 and m["fn_rate"] == 0.0
+
+
+def test_fp_rate_nan_when_gt_is_all_building(full):
+    assert math.isnan(tile_metrics(full, full)["fp_rate"])
+
+
+def test_pooled_iou():
+    from mapgap.evaluation import pooled_iou
+    rows = [dict(tp=10, fp=0, fn=0), dict(tp=0, fp=5, fn=5)]
+    assert pooled_iou(rows) == pytest.approx(10 / 20)

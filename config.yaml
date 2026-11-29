@@ -7,19 +7,62 @@ paths:
 tiles:
   size_m: 128          # tile edge length in metres
   resolution_m: 0.25   # metres per pixel after resampling (128 m / 0.25 m = 512 px)
-  n_tiles_per_scene: 10
+  n_tiles_per_scene: 12
   edge_buffer_m: 5     # keep tiles at least this far inside the scene footprint
   min_valid_fraction: 0.99   # drop tiles with missing (alpha = 0) imagery
 
-# Open Cities scenes. Paths are relative to paths.data_dir. Labels = ground truth, evaluation only.
+# Open Cities scenes (Tier 1). Paths are relative to paths.data_dir. Labels = ground truth, evaluation only.
+# Order matters: tiles are sampled scene by scene from one seeded random generator.
 scenes:
   - scene_id: a42435
     region: acc
+    image_date: "2018-10-06"
     image_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/acc/a42435/a42435.tif
+    labels_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/acc/a42435-labels/a42435.geojson
+    stac_item_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/acc/a42435/a42435.json
     labels: raw/open_cities/acc_a42435/a42435.geojson
     stac_item: raw/open_cities/acc_a42435/a42435.json
     image_licence: CC BY 4.0
     label_licence: ODbL-1.0
+  - scene_id: d41d81
+    region: acc
+    image_date: "2019-07-07"
+    image_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/acc/d41d81/d41d81.tif
+    labels_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/acc/d41d81-labels/d41d81.geojson
+    stac_item_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/acc/d41d81/d41d81.json
+    labels: raw/open_cities/acc_d41d81/d41d81.geojson
+    stac_item: raw/open_cities/acc_d41d81/d41d81.json
+    image_licence: CC BY 4.0
+    label_licence: ODbL-1.0
+  - scene_id: 4e7c7f
+    region: kam
+    image_date: "2018-09-17"
+    image_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/kam/4e7c7f/4e7c7f.tif
+    labels_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/kam/4e7c7f-labels/4e7c7f.geojson
+    stac_item_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/kam/4e7c7f/4e7c7f.json
+    labels: raw/open_cities/kam_4e7c7f/4e7c7f.geojson
+    stac_item: raw/open_cities/kam_4e7c7f/4e7c7f.json
+    image_licence: CC BY 4.0
+    label_licence: ODbL-1.0
+  - scene_id: 0a4c40
+    region: dar
+    image_date: "2017-11-01"
+    image_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/dar/0a4c40/0a4c40.tif
+    labels_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/dar/0a4c40-labels/0a4c40.geojson
+    stac_item_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/dar/0a4c40/0a4c40.json
+    labels: raw/open_cities/dar_0a4c40/0a4c40.geojson
+    stac_item: raw/open_cities/dar_0a4c40/0a4c40.json
+    image_licence: ODbL-1.0
+    label_licence: ODbL-1.0
+
+# Predictions: Google Open Buildings v3 polygons (per-building confidence; NO per-pixel probabilities).
+predictions:
+  source: google_open_buildings_v3
+  url_template: https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_6_gzip_no_header/{token}_buildings.csv.gz
+  raw_dir: raw/google_open_buildings
+  min_confidence: 0.0          # v3 already only ships buildings with confidence >= 0.65
+  shift_max_m: 6.0             # search range for the per-scene registration shift
+  shift_registration_cells: 12 # grid cells NOT used as tiles, used only to estimate the shift
 
 features:
   connectivity: 1           # 1 = 4-connected pixels, 2 = 8-connected

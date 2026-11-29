@@ -115,3 +115,14 @@ def test_load_label_polygons_reprojects(tmp_path):
 def test_load_label_polygons_missing_file():
     with pytest.raises(FileNotFoundError):
         load_label_polygons("does/not/exist.geojson", CRS)
+
+
+def test_estimate_scene_shift_recovers_known_offset():
+    from mapgap.data_loader import apply_shift, estimate_scene_shift
+    rng = np.random.default_rng(1)
+    boxes = [box(x, y, x + rng.uniform(4, 10), y + rng.uniform(4, 10))
+             for x, y in rng.uniform(5, 85, size=(40, 2))]
+    labels = gpd.GeoDataFrame(geometry=boxes, crs=CRS)
+    preds = apply_shift(labels, -3.0, 2.5)  # predictions displaced 3 m west, 2.5 m north
+    dx, dy, before, after = estimate_scene_shift(preds, labels, [(0, 0, 100, 100)], resolution_m=0.25, max_shift_m=6)
+    assert (dx, dy) == (3.0, -2.5) and after > 0.99 and before < after

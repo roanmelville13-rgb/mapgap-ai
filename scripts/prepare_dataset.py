@@ -1,7 +1,7 @@
 """Cut Open Cities scenes into fixed-size tiles with ground-truth masks.
 
 For each scene in config.yaml this script:
-1. reads the scene's CRS and footprint (no pixels downloaded),
+1. downloads the scene's STAC item + labels if missing, reads CRS and footprint (no pixels downloaded),
 2. lays a non-overlapping grid of ``tiles.size_m`` squares inside the footprint,
 3. randomly samples ``tiles.n_tiles_per_scene`` cells (fixed seed; chosen WITHOUT looking at labels),
 4. reads only those windows of the remote image, resampled to ``tiles.resolution_m``,
@@ -25,37 +25,23 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 from PIL import Image
-from shapely.geometry import box, shape
+from shapely.geometry import box, shape  # noqa: F401
 
 from mapgap.config import load_config
-from mapgap.data_loader import labels_to_tile_mask, load_label_polygons, read_image_window, read_scene_info
-
-
-def candidate_cells(footprint, size_m: float, buffer_m: float) -> list[tuple[int, int, tuple[float, float, float, float]]]:
-    """Grid cells (row, col, bounds) that lie fully inside the footprint shrunk by ``buffer_m``.
-
-    The grid is anchored at multiples of ``size_m`` so the same cell always gets the same ID.
-    """
-    inner = footprint.buffer(-buffer_m)
-    minx, miny, maxx, maxy = inner.bounds
-    x0, y0 = np.floor(minx / size_m) * size_m, np.floor(miny / size_m) * size_m
-    cells = []
-    for col, x in enumerate(np.arange(x0, maxx, size_m)):
-        for row, y in enumerate(np.arange(y0, maxy, size_m)):
-            bounds = (float(x), float(y), float(x + size_m), float(y + size_m))
-            if inner.contains(box(*bounds)):
-                cells.append((row, col, bounds))
-    return cells
+from mapgap.data_loader import (download_if_missing, grid_cells_inside, labels_to_tile_mask, load_label_polygons,
+                                read_image_window, read_scene_info)
 
 
 def prepare_scene(scene: dict, cfg, out_dir: Path, rng: np.random.Generator) -> list[dict]:
     """Cut tiles for one scene and return their metadata rows."""
+    download_if_missing(scene["stac_item_url"], cfg.data_dir / scene["stac_item"])
+    download_if_missing(scene["labels_url"], cfg.data_dir / scene["labels"])
     info = read_scene_info(scene["image_url"])
     crs = info["crs"]
     footprint = gpd.GeoSeries([shape(json.loads((cfg.data_dir / scene["stac_item"]).read_text())["geometry"])],
                               crs="EPSG:4326").to_crs(crs).iloc[0]
     labels = load_label_polygons(cfg.data_dir / scene["labels"], crs)
-    cells = candidate_cells(footprint, cfg.tile_size_m, cfg.edge_buffer_m)
+    cells = grid_cells_inside(footprint, cfg.tile_size_m, cfg.edge_buffer_m)
     print(f"[{scene['scene_id']}] CRS {crs}, native res {info['resolution'][0]:.4f} m, "
           f"{len(labels)} label polygons, {len(cells)} candidate {cfg.tile_size_m:.0f} m cells")
     if not cells:
@@ -83,7 +69,7 @@ def prepare_scene(scene: dict, cfg, out_dir: Path, rng: np.random.Generator) -> 
             centre_lon=round(centre.x, 7), centre_lat=round(centre.y, 7),
             resolution_m=cfg.resolution_m, width_px=rgb.shape[1], height_px=rgb.shape[0],
             valid_fraction=round(valid_fraction, 4), gt_coverage=round(float(gt.mean()), 4),
-            n_gt_polygons_touching=n_polys,
+            n_gt_polygons_touching=n_polys, image_date=scene["image_date"],
             image_path=f"images/{tile_id}.png", gt_mask_path=f"gt_masks/{tile_id}.png",
             image_licence=scene["image_licence"], label_licence=scene["label_licence"],
         ))

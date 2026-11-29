@@ -98,3 +98,23 @@ with `s2sphere`.
   Whole scenes go to either dev or test.
 - Cut about 150–300 tiles (e.g. 128 m at 0.25 m/px), estimate and apply each scene's shift, and save
   matching image, prediction and label masks.
+
+## Update 2026-11-29: 4 scenes, 48 tiles, shift correction [ran]
+- Scenes: Accra `a42435` (2018-10-06) and `d41d81` (2019-07-07), Kampala `4e7c7f` (2018-09-17),
+  Dar es Salaam `0a4c40` (2017-11-01; imagery licence ODbL-1.0, not CC BY). 12 random tiles each.
+  Kampala and Dar add low-density tiles (label coverage 0–15%).
+- Skipped Monrovia: its GeoTIFFs say UTM 36N (EPSG:32636), which is the wrong zone for lon −10.8.
+- Shift is estimated per scene on 12 grid cells that are **not** evaluation tiles
+  (`data_loader.estimate_scene_shift`, `scripts/prepare_predictions.py`):
+
+| Scene | Shift (east, north) | Pooled IoU on registration cells |
+|---|---|---|
+| acc a42435 | −1.00 m, +3.50 m | 0.484 → 0.652 |
+| acc d41d81 | −0.25 m, −0.25 m | 0.568 → 0.571 |
+| kam 4e7c7f | +2.00 m, +0.50 m | 0.542 → 0.640 |
+| dar 0a4c40 | +3.50 m, +0.25 m | 0.466 → 0.520 |
+
+  The shift is different in every scene, so it has to be estimated per scene.
+- **Label gaps are real and large in places.** In `acc_d41d81_r010_c009`, whole blocks of roofs that are clearly
+  visible are predicted by Google but missing from the labels. The same happens in `kam_4e7c7f_r007_c004`. So
+  "FP" means "not in the labels", not "wrong".

@@ -31,6 +31,7 @@ class MapGapConfig:
     edge_buffer_m: float
     min_valid_fraction: float
     scenes: tuple[dict[str, str], ...]
+    predictions: dict[str, Any]
     connectivity: int
     large_region_factor: float
     min_region_px: int
@@ -93,6 +94,7 @@ def load_config(path: Path | str = DEFAULT_CONFIG_PATH) -> MapGapConfig:
         edge_buffer_m=float(raw["tiles"]["edge_buffer_m"]),
         min_valid_fraction=float(raw["tiles"]["min_valid_fraction"]),
         scenes=tuple(dict(s) for s in raw.get("scenes", [])),
+        predictions=dict(raw.get("predictions", {})),
         connectivity=int(raw["features"]["connectivity"]),
         large_region_factor=float(raw["features"]["large_region_factor"]),
         min_region_px=int(raw["features"]["min_region_px"]),
