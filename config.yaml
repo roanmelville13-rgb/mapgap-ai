@@ -85,7 +85,20 @@ risk_scoring:
   normalization_percentiles: [5, 95]
 
 evaluation:
-  primary_metric: error_severity    # 1 - IoU (to be confirmed before final experiments)
+  # PRE-REGISTERED 2026-11-29, committed before the experiment was run on the test split.
+  primary_metric: error_severity    # tile error = 1 - IoU (shift-corrected predictions)
+  secondary_metric: fn_rate         # share of labelled building pixels missed; tiles with no labels count as 0
+  eval_split: test                  # only test tiles are ranked and scored
   review_budgets: [0.10, 0.20, 0.30, 0.50]
   random_repeats: 1000
+  # "High error" for Precision@k = at or above this percentile of the VALIDATION tiles' error
+  # (so the threshold is fixed without looking at test errors).
+  high_error_percentile: 75
+  bootstrap_repeats: 2000           # tile-level bootstrap over test tiles (ignores spatial clustering)
+  ci_level: 0.95
+  strategies:                       # name -> column in features/risk_scores used for ranking (higher = review first)
+    mapgap_combined: risk_score
+    coverage_only: coverage
+    connected_region_only: large_region_share
+    shape_only: shape_irregularity
   seed: 42

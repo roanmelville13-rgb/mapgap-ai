@@ -42,6 +42,7 @@ class MapGapConfig:
     review_budgets: tuple[float, ...]
     random_repeats: int
     seed: int
+    evaluation: dict[str, Any]
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @property
@@ -106,5 +107,6 @@ def load_config(path: Path | str = DEFAULT_CONFIG_PATH) -> MapGapConfig:
         review_budgets=tuple(float(b) for b in raw["evaluation"]["review_budgets"]),
         random_repeats=int(raw["evaluation"]["random_repeats"]),
         seed=int(raw["evaluation"]["seed"]),
+        evaluation=dict(raw["evaluation"]),
         raw=raw,
     )

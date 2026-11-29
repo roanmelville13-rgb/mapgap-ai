@@ -4,6 +4,16 @@ Running record of what we have actually measured, with the files behind each num
 Status 2026-11-29: the data, features and v1 score are done. **The prioritisation experiment
 (MapGap vs random vs single features) has NOT been run yet**, so nothing here says whether MapGap works.
 
+## 0. Pre-registered evaluation design (fixed 2026-11-29, before the test experiment)
+- Test split only (Accra d41d81 + Dar es Salaam, 24 tiles). Primary error = **1 − IoU**; secondary = FN rate.
+- Strategies: random (1000 seeds), coverage only, connected-region only, shape only, MapGap combined, oracle
+  (retrospective upper bound). Budgets 10/20/30/50%. Metrics: ECR@k, mean selected error, Precision@k,
+  Spearman ρ, 95% tile-level bootstrap CIs (2000 resamples).
+- "High error" threshold for Precision@k = 75th percentile of **validation** tile error.
+- Honest caveat: per-tile IoU for all 48 tiles was already computed and viewed in the prediction-quality check
+  (section 2), before this design was written. The scores, features and design were not changed after that,
+  and no ranking result on test tiles had been computed.
+
 ## 1. Data and alignment
 - 48 tiles (128 m, 0.25 m/px) from 4 Open Cities scenes: Accra a42435 and d41d81, Kampala 4e7c7f,
   Dar es Salaam 0a4c40, 12 random tiles each (`data/processed/tiles.csv`).
