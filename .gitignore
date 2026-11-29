@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data: raw/processed data and imagery stay out of git (licences + size)
+data/raw/
+data/processed/*
+data/predictions/*
+!data/processed/.gitkeep
+!data/predictions/.gitkeep
+*.tif
+*.tiff
+*.gz
+*.zip
+*.parquet
+
+# Local settings / secrets
+.env
+.streamlit/secrets.toml
+.DS_Store
+src/*.egg-info/

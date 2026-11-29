@@ -1,0 +1,28 @@
+# MapGap central configuration. Paths are relative to the repo root.
+# Override the data folder with the MAPGAP_DATA_DIR environment variable.
+paths:
+  data_dir: data
+  results_dir: results
+
+tiles:
+  size_m: 128          # tile edge length in metres
+  resolution_m: 0.25   # metres per pixel after resampling
+
+features:
+  connectivity: 1           # 1 = 4-connected pixels, 2 = 8-connected
+  large_region_factor: 5.0  # region counts as "large" if area > factor x median region area
+  min_region_px: 16         # ignore specks smaller than this when measuring shape
+
+risk_scoring:
+  # Provisional v1 weights from SPEC.md section 7, NOT fitted to data. Must sum to 1.
+  weights:
+    coverage: 0.35
+    connected_region: 0.40
+    shape_irregularity: 0.25
+  normalization_percentiles: [5, 95]
+
+evaluation:
+  primary_metric: error_severity    # 1 - IoU (to be confirmed before final experiments)
+  review_budgets: [0.10, 0.20, 0.30, 0.50]
+  random_repeats: 1000
+  seed: 42
