@@ -26,13 +26,16 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] Risk score v1 (0.35/0.40/0.25), 5–95th percentile bounds fitted on validation only → `results/metrics/risk_scoring_config.json`
 - [x] `results/metrics/risk_scores.csv`: score, per-feature points, explanation, overall + within-split ranks for 48 tiles; 89 tests pass
 - [x] Tie rule fixed: evaluation uses expected value over random tie order (`selection_weights`), tile-ID order is display only; 95 tests pass
-- [x] Ceiling effect written up as a limitation in `FINDINGS.md` and `research/paper.md` (method kept as fitted)
-- [x] Evaluation design pre-registered and committed before running (`config.yaml`, FINDINGS.md §0)
+- [x] Ceiling effect written up as a limitation in `results/FINDINGS.md` and `research/paper.md` (method kept as fitted)
+- [x] Evaluation design pre-registered and committed before running (`config.yaml`, results/FINDINGS.md §0)
 - [x] `scripts/run_evaluation.py` run on 24 test tiles → `results/metrics/evaluation_results.csv`, `random_baseline.csv`, `spearman.csv`, `evaluation_summary.json`; 4 figures at 300 dpi in `results/figures/`
-- [x] Main result: MapGap v1 ≈ random (ECR@20% 0.219 vs 0.207, diff CI −0.037 to +0.053; ρ = −0.07). Worse than random on FN rate. Written up in FINDINGS.md §5
+- [x] Main result: MapGap v1 ≈ random (ECR@20% 0.219 vs 0.207, diff CI −0.037 to +0.053; ρ = −0.07). Worse than random on FN rate. Written up in results/FINDINGS.md §5
+- [x] Step 8 analysis: 4 example figures in `results/examples/` (highest risk, lowest risk, wrong high-risk/low-error, wrong low-risk/high-error)
+- [x] Fitted variants pre-registered (commit 0e73aba), fitted on validation only, evaluated once on test (`scripts/analyze_results.py` → `fitted_evaluation_results.csv`, `fitted_spearman.csv`, `fitted_models.json`). None beat random or v1; reported separately from the heuristic
+- [x] FINDINGS moved to `results/FINDINGS.md` (single source of truth): what worked, what didn't, examples, fitted variants, limitations
 
 ## Current
-- [ ] Week 2, Days 13–14: analyse results (successes/failures per tile), then the queued post hoc analyses (1–99 percentile; polygon features), clearly labelled
+- [ ] Week 3: Streamlit app on saved results. Optional first: post hoc 1–99 percentile sensitivity run, labelled "post hoc, not the primary result"
 
 ## Next
 ### Week 1: Data and foundation
@@ -74,10 +77,10 @@ Update this file at the end of every session. Tick only what was actually run an
 - Milestone: we know whether MapGap beats baselines on held-out areas ✅ (2026-11-29: it does not)
 
 **Days 13–14: Analyse results**
-- [ ] Study successes *and* failures
-- [ ] Optional weight check on dev/validation areas only
-- [ ] Publication-quality figures; write preliminary conclusions
-- Milestone: credible findings with known limitations
+- [x] Study successes *and* failures (`results/examples/`, results/FINDINGS.md §6)
+- [x] Weight tuning + logistic regression on validation only, one test evaluation (results/FINDINGS.md §7)
+- [x] Figures at 300 dpi; preliminary conclusions in results/FINDINGS.md
+- Milestone: credible findings with known limitations ✅ (2026-11-29)
 
 ### Week 3: Application and publication
 **Days 15–17: Streamlit app**
@@ -119,7 +122,7 @@ Update this file at the end of every session. Tick only what was actually run an
 - Uncertainty features skipped: no per-pixel probability maps. Per-building confidence is in `confidence_*` columns, not in the v1 score.
 
 - Score saturation on the test split (out-of-distribution Accra d41d81): method KEPT as fitted (Lucas, 2026-11-29);
-  documented in FINDINGS.md + paper Limitations.
+  documented in results/FINDINGS.md + paper Limitations.
 - Queued, only AFTER main results are locked: 1st–99th percentile sensitivity run, labelled "post hoc, not the primary result".
 
 ## Deliverables
@@ -131,6 +134,5 @@ Update this file at the end of every session. Tick only what was actually run an
 - [ ] F. Portfolio materials (screenshots / demo video / pitch), optional if time is short
 
 ## Still stubs / not done
-- No `run_analysis.py` (features + scores) or `run_evaluation.py` (prioritisation experiment) yet
 - App pages other than Overview/About are placeholders
 - Visible unlabelled roofs in several tiles (e.g. r002_c009, r003_c011, r004_c006): labels are incomplete

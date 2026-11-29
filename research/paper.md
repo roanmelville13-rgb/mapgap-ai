@@ -1,7 +1,7 @@
 # MapGap AI: Prioritising Human Review of AI Building Maps (draft)
 
 _Draft outline. Sections are filled in as results become available. All numbers must come from
-`results/` and match FINDINGS.md._
+`results/` and match results/FINDINGS.md._
 
 ## Abstract
 _To write after the experiment._

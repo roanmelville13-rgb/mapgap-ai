@@ -1,0 +1,5 @@
+model,spearman_rho,ci_low,ci_high,n_tiles
+v1_heuristic,-0.0714,-0.5256,0.4306,24
+tuned_weights,-0.2259,-0.6819,0.2815,24
+logreg_main,0.1984,-0.3145,0.6577,24
+logreg_exploratory,0.1,-0.3612,0.5291,24

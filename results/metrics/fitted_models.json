@@ -1,0 +1,67 @@
+{
+  "note": "Fitted on validation tiles only, evaluated once on test. Separate from the v1 heuristic (hand-set weights).",
+  "high_error_threshold": 0.38583278405629107,
+  "tuned_weights": {
+    "coverage": 1.0,
+    "connected_region": 0.0,
+    "shape_irregularity": 0.0
+  },
+  "tuned_weights_validation_objective": 0.2666308040676782,
+  "v1_weights_validation_objective": 0.2560232561998686,
+  "logistic_regression": {
+    "logreg_main": {
+      "features": [
+        "coverage_norm",
+        "connected_region_norm",
+        "shape_irregularity_norm"
+      ],
+      "coefficients_standardised": {
+        "coverage_norm": -1.0578,
+        "connected_region_norm": 0.5026,
+        "shape_irregularity_norm": -0.5691
+      },
+      "intercept": -0.3682130822606724
+    },
+    "logreg_exploratory": {
+      "features": [
+        "coverage_norm",
+        "connected_region_norm",
+        "shape_irregularity_norm",
+        "poly_largest_m2_log",
+        "poly_large_share",
+        "poly_solidity"
+      ],
+      "coefficients_standardised": {
+        "coverage_norm": -1.0139,
+        "connected_region_norm": -0.0375,
+        "shape_irregularity_norm": -0.4689,
+        "poly_largest_m2_log": -0.7393,
+        "poly_large_share": 1.1626,
+        "poly_solidity": -0.3519
+      },
+      "intercept": -0.7165770768088285
+    }
+  },
+  "example_tiles": {
+    "highest_risk": [
+      "acc_d41d81_r008_c006",
+      "acc_d41d81_r010_c009",
+      "acc_d41d81_r011_c007"
+    ],
+    "lowest_risk": [
+      "dar_0a4c40_r012_c013",
+      "dar_0a4c40_r007_c004",
+      "dar_0a4c40_r013_c022"
+    ],
+    "wrong_high_risk_low_error": [
+      "acc_d41d81_r013_c003",
+      "acc_d41d81_r010_c005",
+      "acc_d41d81_r008_c006"
+    ],
+    "wrong_low_risk_high_error": [
+      "dar_0a4c40_r025_c010",
+      "dar_0a4c40_r020_c003",
+      "dar_0a4c40_r012_c005"
+    ]
+  }
+}
