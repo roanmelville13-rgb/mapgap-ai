@@ -102,3 +102,19 @@ evaluation:
     connected_region_only: large_region_share
     shape_only: shape_irregularity
   seed: 42
+
+# PRE-REGISTERED 2026-11-29 (committed before evaluating on test). Fitted variants are trained on the
+# VALIDATION split only and evaluated ONCE on test. They are reported separately from the v1 heuristic.
+fitted_models:
+  target_metric: error_severity       # 1 - IoU
+  tuned_weights:
+    grid_step: 0.05                   # all non-negative weight triples summing to 1
+    objective: mean_ecr_over_budgets  # mean Error Capture Rate over evaluation.review_budgets, validation tiles
+    tie_break: closest_to_v1_weights  # equal objective -> smallest L1 distance to (0.35, 0.40, 0.25)
+  logistic_regression:
+    target: high_error                # 1 - IoU >= validation 75th percentile (evaluation.high_error_percentile)
+    C: 1.0                            # fixed, not tuned (too few tiles for cross-validation)
+    class_weight: balanced
+    features_main: [coverage_norm, connected_region_norm, shape_irregularity_norm]
+    features_exploratory: [coverage_norm, connected_region_norm, shape_irregularity_norm,
+                           poly_largest_m2_log, poly_large_share, poly_solidity]   # standardised; NaN -> validation median

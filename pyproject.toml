@@ -19,6 +19,7 @@ dependencies = [
     "shapely==2.2.0",
     "pyproj==3.8.0",
     "matplotlib==3.11.2",
+    "scikit-learn==1.9.1",
     "streamlit==1.67.0",
     "PyYAML==6.0.4",
     "s2sphere==0.2.5",
