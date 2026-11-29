@@ -137,3 +137,42 @@ def test_drop_ground_truth_columns():
     t = pd.DataFrame(columns=["tile_id", "region", "gt_coverage", "iou", "error_severity", "coverage", "label_licence"])
     kept = drop_ground_truth_columns(t, keep=["label_licence"]).columns.tolist()
     assert kept == ["tile_id", "region", "coverage", "label_licence"]
+
+
+# ---- polygon-level features (model's own outlines) ----
+from shapely.geometry import Polygon, box as sbox
+
+from mapgap.features import polygon_features
+
+
+def test_polygon_features_empty():
+    f = polygon_features([], tile_area_m2=10_000)
+    assert f["poly_largest_m2"] == 0 and math.isnan(f["poly_compactness"]) and f["poly_count_per_ha"] == 0
+
+
+def test_touching_polygons_stay_separate():
+    """Two outlines sharing a wall are ONE region in a mask but TWO polygons here."""
+    f = polygon_features([sbox(0, 0, 10, 10), sbox(10, 0, 20, 10)], tile_area_m2=10_000)
+    assert f["poly_largest_m2"] == 100 and f["poly_largest_to_median"] == 1.0
+    assert f["poly_touching_share"] == 1.0
+
+
+def test_one_merged_outline_flagged_as_large():
+    polys = [sbox(i * 20, 0, i * 20 + 8, 8) for i in range(5)] + [sbox(0, 50, 60, 80)]
+    f = polygon_features(polys, tile_area_m2=10_000)
+    assert f["poly_largest_m2"] == 1800 and f["poly_large_share"] > 0.8 and f["poly_touching_share"] == 0.0
+
+
+def test_polygon_square_compactness_is_exact():
+    f = polygon_features([sbox(0, 0, 10, 10)], tile_area_m2=10_000)
+    assert f["poly_compactness"] == pytest.approx(math.pi / 4) and f["poly_solidity"] == pytest.approx(1.0)
+
+
+def test_polygon_l_shape_less_solid():
+    ell = Polygon([(0, 0), (30, 0), (30, 5), (5, 5), (5, 30), (0, 30)])
+    assert polygon_features([ell], tile_area_m2=10_000)["poly_solidity"] < 0.6
+
+
+def test_polygon_count_per_ha():
+    f = polygon_features([sbox(0, 0, 1, 1)] * 3, tile_area_m2=20_000)
+    assert f["poly_count_per_ha"] == pytest.approx(1.5)

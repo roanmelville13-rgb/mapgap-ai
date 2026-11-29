@@ -6,6 +6,9 @@ Core features (SPEC.md section 6):
    predicted footprints merge into one blob, so a blob is a "predicted region", never a confirmed
    building (CLAUDE.md rule 5). Unusually large blobs may be several merged buildings.
 3. Shape irregularity: compactness (4*pi*A/P**2) and solidity (area / convex-hull area).
+4. Polygon-level features: the same ideas measured on the model's OWN building outlines
+   (Google Open Buildings polygons), so a big outline means the model itself drew one large
+   footprint, rather than separate footprints that merely touch in the raster mask.
 
 Uncertainty features are only computed from real per-pixel probability maps. Google Open
 Buildings has none, so for this dataset they are skipped (never derived from binary masks).
@@ -135,6 +138,50 @@ def shape_features(mask: np.ndarray, connectivity: int = 1, min_region_px: int =
     )
 
 
+def polygon_features(polygons: Sequence, tile_area_m2: float, large_factor: float = 5.0,
+                     touch_tolerance_m: float = 0.5) -> dict[str, float]:
+    """Features from the model's individual predicted building polygons (projected CRS, metres).
+
+    Pass the polygons that belong to the tile (e.g. centroid inside the tile). Each polygon is
+    one footprint as drawn by the model, so these are instance outputs, not merged pixel blobs.
+
+    Returns ``poly_count_per_ha``; ``poly_largest_m2``, ``poly_median_m2`` and
+    ``poly_largest_to_median``; ``poly_large_share`` (share of polygon area in polygons larger
+    than ``large_factor`` x the tile's median polygon); area-weighted ``poly_compactness``
+    (Polsby-Popper 4*pi*A/P**2 on the vector outline, no pixel staircase) and ``poly_solidity``;
+    and ``poly_touching_share`` (share of polygons within ``touch_tolerance_m`` of another one).
+    An empty tile gives zeros for counts/areas and NaN for shape values.
+    """
+    geoms = [g for g in polygons if g is not None and not g.is_empty and g.area > 0]
+    per_ha = len(geoms) / (tile_area_m2 / 10_000) if tile_area_m2 > 0 else 0.0
+    if not geoms:
+        return dict(poly_count_per_ha=0.0, poly_largest_m2=0.0, poly_median_m2=0.0, poly_largest_to_median=0.0,
+                    poly_large_share=0.0, poly_compactness=math.nan, poly_solidity=math.nan, poly_touching_share=0.0)
+    areas = np.array([g.area for g in geoms])
+    median, largest = float(np.median(areas)), float(areas.max())
+    compactness = np.array([4 * math.pi * g.area / g.length**2 for g in geoms])
+    solidity = np.array([g.area / g.convex_hull.area for g in geoms])
+    weights = areas / areas.sum()
+    if len(geoms) > 1:
+        from shapely import STRtree
+        tree = STRtree(geoms)
+        touching = sum(1 for i, g in enumerate(geoms)
+                       if any(j != i for j in tree.query(g, predicate="dwithin", distance=touch_tolerance_m)))
+        touching_share = touching / len(geoms)
+    else:
+        touching_share = 0.0
+    return dict(
+        poly_count_per_ha=per_ha,
+        poly_largest_m2=largest,
+        poly_median_m2=median,
+        poly_largest_to_median=largest / median,
+        poly_large_share=float(areas[areas > large_factor * median].sum() / areas.sum()),
+        poly_compactness=float((compactness * weights).sum()),
+        poly_solidity=float((solidity * weights).sum()),
+        poly_touching_share=float(touching_share),
+    )
+
+
 def uncertainty_features(probability_map: np.ndarray | None, threshold_band: float = 0.2) -> dict[str, float]:
     """Pixel uncertainty from a REAL probability map: u = 1 - 2|p - 0.5|.
 
@@ -169,14 +216,17 @@ def confidence_features(confidences: Sequence[float] | None, low_threshold: floa
 def extract_tile_features(prediction_mask: np.ndarray, valid: np.ndarray | None = None,
                           probability_map: np.ndarray | None = None, confidences: Sequence[float] | None = None,
                           connectivity: int = 1, large_region_factor: float = 5.0, min_region_px: int = 16,
-                          pixel_area_m2: float = 1.0) -> dict[str, float]:
+                          pixel_area_m2: float = 1.0, polygons: Sequence | None = None) -> dict[str, float]:
     """All features for one tile, as a flat dict (one row of the feature table).
 
     Takes only prediction-side inputs; there is deliberately no ground-truth argument.
+    ``polygons`` are the model's own footprints for this tile (optional).
     """
     features: dict[str, float] = {"coverage": building_coverage(prediction_mask, valid)}
     features.update(connected_region_features(prediction_mask, connectivity, large_region_factor, pixel_area_m2))
     features.update(shape_features(prediction_mask, connectivity, min_region_px))
+    if polygons is not None:
+        features.update(polygon_features(polygons, prediction_mask.size * pixel_area_m2, large_region_factor))
     features.update(uncertainty_features(probability_map))
     features.update(confidence_features(confidences))
     return features

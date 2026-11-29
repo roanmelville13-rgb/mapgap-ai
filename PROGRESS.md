@@ -21,9 +21,10 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] Real result: pooled IoU 0.642 shift-corrected (0.569 uncorrected), tile IoU 0.20–0.79; 63 tests pass
 - [x] `features.py` finished (m² units, solidity, uncertainty only from real probability maps, ground-truth column guard)
 - [x] `scripts/run_analysis.py` → `results/metrics/features.csv` (48 tiles) + `feature_correlations.csv` + `results/examples/feature_extremes.png`; 72 tests pass
+- [x] Polygon-level features from Google's own outlines (+ `polygon_feature_extremes.png`); 78 tests pass
 
 ## Current
-- [ ] Week 2, Days 8–10: decide primary error metric (1−IoU vs FN rate) and dev/test scene split, then risk scoring
+- [ ] Week 2, Days 8–10: decide primary error metric (1−IoU vs FN rate) and dev/test scene split, then risk scoring (choose mask vs polygon features for v1 on dev scenes only)
 
 ## Next
 ### Week 1: Data and foundation
@@ -99,8 +100,14 @@ Update this file at the end of every session. Tick only what was actually run an
   In dense tiles, touching predicted footprints merge into block-sized regions, so connected-region and shape
   features mostly track coverage. The "combined vs coverage alone" comparison is therefore critical.
 - Almost all extreme tiles come from one scene (Accra d41d81, median coverage 0.58), so scene effects may dominate.
-- Possible improvement (not done): polygon-level features from Google's own footprints (e.g. largest polygon,
-  polygon compactness), which reflect merges *made by the model* rather than buildings that simply touch.
+- Polygon-level features added (Google's own outlines, centroid inside tile): `poly_largest_m2`, `poly_large_share`,
+  `poly_largest_to_median`, `poly_compactness`, `poly_solidity`, `poly_touching_share`, `poly_count_per_ha`.
+  They are nearly independent of coverage (Spearman −0.05 to 0.17; solidity −0.41), while `poly_touching_share`
+  tracks coverage (0.75): the mask-region features mostly measured buildings that touch.
+  Visual check (`results/examples/polygon_feature_extremes.png`): the most extreme tiles are mostly Dar es Salaam
+  tiles with genuinely large formal buildings (not merges), plus some multi-roof outlines in dense Accra
+  (`acc_d41d81_r010_c009`). Tiles with only 1–2 outlines give noisy shape values.
+  Whether any of this predicts error is untested (deliberately not checked against ground truth before the dev/test split).
 - Uncertainty features skipped: no per-pixel probability maps. Per-building confidence is in `confidence_*` columns, not in the v1 score.
 
 ## Deliverables
