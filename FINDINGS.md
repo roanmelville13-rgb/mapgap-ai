@@ -1,8 +1,8 @@
 # FINDINGS.md: MapGap AI
 
 Running record of what we have actually measured, with the files behind each number.
-Status 2026-11-29: the data, features and v1 score are done. **The prioritisation experiment
-(MapGap vs random vs single features) has NOT been run yet**, so nothing here says whether MapGap works.
+Status 2026-11-29: the pre-registered prioritisation experiment has been run on the test split (section 5).
+**Main result: MapGap v1 did not beat random review.**
 
 ## 0. Pre-registered evaluation design (fixed 2026-11-29, before the test experiment)
 - Test split only (Accra d41d81 + Dar es Salaam, 24 tiles). Primary error = **1 − IoU**; secondary = FN rate.
@@ -56,3 +56,38 @@ We keep the method as fitted (no change after seeing test data) and report this 
 
 **Planned post hoc check (not the primary result):** once the main results are locked, rerun with 1st–99th
 percentile bounds as a sensitivity analysis, clearly labelled "post hoc, not the primary result".
+
+## 5. Prioritisation experiment: main result (test split, 24 tiles; `results/metrics/evaluation_results.csv`)
+
+**Primary metric, tile error = 1 − IoU. Error Capture Rate@k (expected value over ties):**
+
+| Strategy | 10% (3 tiles) | 20% (5) | 30% (8) | 50% (12) |
+|---|---|---|---|---|
+| Random (mean of 1000 seeds) | 0.123 | 0.207 | 0.334 | 0.502 |
+| Coverage only | 0.115 | 0.200 | 0.303 | 0.469 |
+| Connected-region only | 0.148 | 0.231 | 0.341 | 0.481 |
+| Shape only | 0.145 | 0.227 | 0.329 | 0.488 |
+| **MapGap combined** | **0.140** | **0.219** | **0.317** | **0.488** |
+| Oracle (retrospective upper bound) | 0.201 | 0.304 | 0.450 | 0.624 |
+
+- At 20%, MapGap captures 0.219 (95% bootstrap CI 0.171–0.262) vs 0.207 for random:
+  difference **+0.012 (CI −0.037 to +0.053)**, which is not distinguishable from zero. At 30% and 50% it is below random.
+- MapGap vs coverage only at 20%: +0.019 (CI 0.000 to +0.045), a borderline and tiny edge.
+- Spearman ρ between risk score and 1 − IoU: **−0.07 (CI −0.53 to 0.43)**. Single features: coverage −0.19,
+  connected-region 0.06, shape 0.01. All CIs include zero.
+- Precision@20% (high error = 1 − IoU ≥ 0.386, the validation 75th percentile): MapGap 0.4, coverage 0.4,
+  connected-region 0.6, shape 0.6, oracle 1.0.
+- Even the oracle reaches only 0.304 at 20%: error is spread fairly evenly across tiles, so there is limited room
+  for any ranking to help on these 24 tiles.
+
+**Secondary metric, FN rate:** every strategy is **worse** than random (MapGap 0.173 vs 0.207 at 20%; ρ = −0.31,
+CI −0.69 to 0.19). Dense, high-scoring tiles have the *lowest* share of missed building area. This matches the
+design concern in FEASIBILITY.md: features computed from predictions cannot see buildings the model missed entirely.
+
+**Why (observed, not proven):** the two test scenes pull in opposite directions. Accra d41d81 is dense
+(mean score 89.7) but has lower error (mean 1 − IoU 0.347). Dar es Salaam is sparser (mean score 51.3) but has higher
+error (0.421; FN rate 0.241 vs 0.163). The score mostly tracks density, and density did not track error here.
+
+**Caveats:** 24 tiles from 2 scenes; tile-level bootstrap ignores spatial clustering, so the real uncertainty is
+larger than these CIs; labels miss buildings (section 2); score saturation in d41d81 (section 4).
+Figures: `results/figures/capture_curve.png`, `bar_chart_20pct.png`, `risk_vs_error.png`, `error_by_coverage.png`.

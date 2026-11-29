@@ -27,9 +27,12 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] `results/metrics/risk_scores.csv`: score, per-feature points, explanation, overall + within-split ranks for 48 tiles; 89 tests pass
 - [x] Tie rule fixed: evaluation uses expected value over random tie order (`selection_weights`), tile-ID order is display only; 95 tests pass
 - [x] Ceiling effect written up as a limitation in `FINDINGS.md` and `research/paper.md` (method kept as fitted)
+- [x] Evaluation design pre-registered and committed before running (`config.yaml`, FINDINGS.md §0)
+- [x] `scripts/run_evaluation.py` run on 24 test tiles → `results/metrics/evaluation_results.csv`, `random_baseline.csv`, `spearman.csv`, `evaluation_summary.json`; 4 figures at 300 dpi in `results/figures/`
+- [x] Main result: MapGap v1 ≈ random (ECR@20% 0.219 vs 0.207, diff CI −0.037 to +0.053; ρ = −0.07). Worse than random on FN rate. Written up in FINDINGS.md §5
 
 ## Current
-- [ ] Week 2, Days 11–12: fix the primary error metric, then the prioritisation experiment on the test split (random, single-feature, oracle, ECR@k)
+- [ ] Week 2, Days 13–14: analyse results (successes/failures per tile), then the queued post hoc analyses (1–99 percentile; polygon features), clearly labelled
 
 ## Next
 ### Week 1: Data and foundation
@@ -64,11 +67,11 @@ Update this file at the end of every session. Tick only what was actually run an
 - Milestone: reproducible risk-ranked tile list ✅ (2026-11-29)
 
 **Days 11–12: Evaluation experiment**
-- [ ] Random baseline (≥1,000 seeds, mean ± spread)
-- [ ] Single-feature baselines (coverage, connected-region, shape) + oracle upper bound
-- [ ] Error Capture Rate@10/20/30/50%, Spearman, Precision@k
-- [ ] Plots: capture curve, 20% bar chart, risk-vs-error scatter
-- Milestone: we know whether MapGap beats baselines on held-out areas
+- [x] Random baseline (1,000 seeds, mean ± spread)
+- [x] Single-feature baselines (coverage, connected-region, shape) + oracle upper bound
+- [x] Error Capture Rate@10/20/30/50%, Spearman, Precision@k, bootstrap CIs
+- [x] Plots: capture curve, 20% bar chart, risk-vs-error scatter, error by coverage
+- Milestone: we know whether MapGap beats baselines on held-out areas ✅ (2026-11-29: it does not)
 
 **Days 13–14: Analyse results**
 - [ ] Study successes *and* failures

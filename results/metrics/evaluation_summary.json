@@ -1,0 +1,24 @@
+{
+  "note": "Real data. Test split only. Pre-registered primary metric: 1 - IoU. Bootstrap CIs are tile-level and ignore spatial clustering.",
+  "n_tiles": 48,
+  "n_evaluated": 24,
+  "eval_scenes": [
+    "0a4c40",
+    "d41d81"
+  ],
+  "mean_iou": 0.616,
+  "mean_risk_score": 70.5,
+  "ecr_20": 0.219,
+  "ecr_20_random": 0.207,
+  "ecr_20_coverage": 0.2,
+  "ecr_20_oracle": 0.304,
+  "improvement_vs_random": 0.012,
+  "improvement_vs_random_ci": [
+    -0.037,
+    0.053
+  ],
+  "high_error_thresholds": {
+    "error_severity": 0.3858,
+    "fn_rate": 0.192
+  }
+}

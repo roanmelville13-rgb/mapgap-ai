@@ -1,0 +1,9 @@
+metric,strategy,spearman_rho,ci_low,ci_high,n_tiles
+error_severity,mapgap_combined,-0.0714,-0.5256,0.4306,24
+error_severity,coverage_only,-0.1896,-0.639,0.3113,24
+error_severity,connected_region_only,0.0583,-0.3856,0.5274,24
+error_severity,shape_only,0.0087,-0.4473,0.4708,24
+fn_rate,mapgap_combined,-0.3072,-0.6938,0.1939,24
+fn_rate,coverage_only,-0.3383,-0.7543,0.1759,24
+fn_rate,connected_region_only,-0.2187,-0.623,0.2507,24
+fn_rate,shape_only,-0.3243,-0.6929,0.1355,24
