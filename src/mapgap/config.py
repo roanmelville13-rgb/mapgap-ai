@@ -1,7 +1,8 @@
 """Central configuration for MapGap.
 
 All paths, weights, seeds and thresholds come from ``config.yaml`` at the repo root, so no
-module hardcodes a local path. Set ``MAPGAP_DATA_DIR`` to keep data somewhere else.
+module hardcodes a local path. Set ``MAPGAP_DATA_DIR`` to keep data somewhere else
+(``MAPGAP_RESULTS_DIR`` does the same for results, e.g. to test the app's empty states).
 
 How to test: ``python -c "from mapgap.config import load_config; print(load_config())"``
 """
@@ -89,7 +90,8 @@ def load_config(path: Path | str = DEFAULT_CONFIG_PATH) -> MapGapConfig:
 
     return MapGapConfig(
         data_dir=data_dir,
-        results_dir=resolve(raw["paths"]["results_dir"]),
+        results_dir=Path(os.environ["MAPGAP_RESULTS_DIR"]) if "MAPGAP_RESULTS_DIR" in os.environ
+        else resolve(raw["paths"]["results_dir"]),
         tile_size_m=float(raw["tiles"]["size_m"]),
         resolution_m=float(raw["tiles"]["resolution_m"]),
         n_tiles_per_scene=int(raw["tiles"]["n_tiles_per_scene"]),

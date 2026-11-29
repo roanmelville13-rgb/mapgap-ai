@@ -33,9 +33,11 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] Step 8 analysis: 4 example figures in `results/examples/` (highest risk, lowest risk, wrong high-risk/low-error, wrong low-risk/high-error)
 - [x] Fitted variants pre-registered (commit 0e73aba), fitted on validation only, evaluated once on test (`scripts/analyze_results.py` → `fitted_evaluation_results.csv`, `fitted_spearman.csv`, `fitted_models.json`). None beat random or v1; reported separately from the heuristic
 - [x] FINDINGS moved to `results/FINDINGS.md` (single source of truth): what worked, what didn't, examples, fitted variants, limitations
+- [x] Streamlit app: 6 pages (Overview, Map Explorer, Risk Analysis, Review Queue, Evaluation, About), all stats read from `results/`, empty states when files are missing; logic in `src/mapgap/app_data.py`, UI in `app/main.py`, theme in `.streamlit/config.toml`
+- [x] Clicked through every page in a headless browser (no exceptions or console errors); 8 screenshots in `results/screenshots/`; 122 tests pass (27 new app tests, incl. empty-state and real-results smoke tests)
 
 ## Current
-- [ ] Week 3: Streamlit app on saved results. Optional first: post hoc 1–99 percentile sensitivity run, labelled "post hoc, not the primary result"
+- [ ] Week 3, Days 18–19: research report draft (`research/paper.md`). Still optional: post hoc 1–99 percentile sensitivity run, labelled "post hoc, not the primary result"
 
 ## Next
 ### Week 1: Data and foundation
@@ -84,10 +86,10 @@ Update this file at the end of every session. Tick only what was actually run an
 
 ### Week 3: Application and publication
 **Days 15–17: Streamlit app**
-- [ ] Map explorer with overlays + risk breakdown
-- [ ] Review queue table
-- [ ] Evaluation dashboard reading saved results; About page
-- Milestone: working interface on real saved results
+- [x] Map explorer with overlays (image / prediction / GT / error, opacity slider, legend) + risk breakdown
+- [x] Review queue table (sort, filter, inspection budget, open tile)
+- [x] Evaluation dashboard reading saved results; About page
+- Milestone: working interface on real saved results ✅ (2026-11-29)
 
 **Days 18–19: Research report**
 - [ ] Methods, dataset, scoring, results, figures, limitations, references (3–5 pages)
@@ -134,5 +136,4 @@ Update this file at the end of every session. Tick only what was actually run an
 - [ ] F. Portfolio materials (screenshots / demo video / pitch), optional if time is short
 
 ## Still stubs / not done
-- App pages other than Overview/About are placeholders
 - Visible unlabelled roofs in several tiles (e.g. r002_c009, r003_c011, r004_c006): labels are incomplete

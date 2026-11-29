@@ -56,18 +56,31 @@ pytest
 ```
 
 ## Run the demo app
+Run from the repo root, so the theme in `.streamlit/config.toml` is used:
 ```bash
 streamlit run app/main.py
 ```
-Until the evaluation has been run, the app shows an empty state instead of statistics.
+Six pages: Overview, Map Explorer, Risk Analysis, Review Queue, Evaluation, About the Research.
+The app only reads saved files in `results/` (and tile images in `data/`, which are gitignored).
+Any missing file shows an empty state with the command that creates it. Ground-truth views and
+verified-error columns appear only when **Evaluation mode** is switched on in the sidebar.
+Screenshots: `results/screenshots/`.
 
 ## Reproducing the experiment
-Coming in Week 2 (`scripts/run_analysis.py`, `scripts/run_evaluation.py`).
+```bash
+python scripts/prepare_dataset.py        # tiles + ground-truth masks -> data/processed/
+python scripts/prepare_predictions.py    # Google Open Buildings -> prediction masks (per-scene shift)
+python scripts/evaluate_predictions.py   # IoU per tile -> results/metrics/tile_metrics.csv
+python scripts/run_analysis.py           # features, split, risk scores
+python scripts/run_evaluation.py         # pre-registered test-split experiment + figures
+python scripts/analyze_results.py        # examples + fitted variants (validation only)
+```
+Results are written up in `results/FINDINGS.md`.
 
 ## Repository layout
 ```
 app/main.py            Streamlit app (reads saved results only)
-src/mapgap/            config, data_loader, features, risk_scoring, evaluation, prioritization
+src/mapgap/            config, data_loader, features, risk_scoring, evaluation, prioritization, app_data
 tests/                 pytest unit tests (synthetic masks, for testing code only)
 scripts/data_probe/    one-off scripts used to check data access (see DATA_DECISION.md)
 config.yaml            all paths, weights, seeds and budgets

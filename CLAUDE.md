@@ -49,7 +49,7 @@ clearly; keep the system simple enough for Lucas to defend in an interview.
 ## Repo structure (repo root: `/mnt/project-files/mapgap-ai`, local git, no GitHub remote yet)
 ```
 mapgap-ai/
-├── app/main.py            # Streamlit shell: sidebar, 6 pages, empty state (reads results/ only)
+├── app/main.py            # Streamlit UI: 6 pages, empty states, reads results/ only (theme: .streamlit/config.toml)
 ├── src/mapgap/
 │   ├── config.py          # loads config.yaml (paths, weights, seeds, budgets)
 │   ├── data_loader.py     # tiles, masks, polygon→mask, shape checks, per-scene shift
@@ -57,6 +57,7 @@ mapgap-ai/
 │   ├── risk_scoring.py    # percentile normalisation + weighted 0–100 score + explanation
 │   ├── evaluation.py      # IoU, 1−IoU, FN rate, FP share, error overlay
 │   └── prioritization.py  # ranking (ties by tile ID), Error Capture Rate@k, random, oracle
+│   └── app_data.py        # app helpers: load saved results, explanations, overlays (no Streamlit code)
 ├── scripts/data_probe/    # one-off data-access checks (DATA_DECISION.md)
 ├── tests/                 # pytest, synthetic masks only
 ├── data/{raw,processed,predictions,sample}/   # raw + processed gitignored

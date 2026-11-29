@@ -118,3 +118,11 @@ fitted_models:
     features_main: [coverage_norm, connected_region_norm, shape_irregularity_norm]
     features_exploratory: [coverage_norm, connected_region_norm, shape_irregularity_norm,
                            poly_largest_m2_log, poly_large_share, poly_solidity]   # standardised; NaN -> validation median
+
+# Streamlit app display settings (display conventions only, not statistics or method parameters).
+app:
+  priority_bands:        # colour bands for the 0-100 review-priority score
+    high: 70             # >= 70: "Higher review priority" (red)
+    medium: 40           # 40-69: "Medium review priority" (orange); below 40: "Lower" (teal)
+  default_opacity: 0.45
+  github_url: ""         # fill in once the public repo exists

@@ -1,0 +1,22 @@
+# MapGap AI theme: navy / white / gray / teal. Run Streamlit from the repo root so this file is used.
+[theme]
+base = "light"
+primaryColor = "#14B8A6"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F5F8"
+textColor = "#0B1F3A"
+font = "sans-serif"
+
+[theme.sidebar]
+backgroundColor = "#0B1F3A"
+textColor = "#FFFFFF"
+secondaryBackgroundColor = "#16305A"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
