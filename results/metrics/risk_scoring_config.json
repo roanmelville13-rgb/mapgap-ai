@@ -1,0 +1,38 @@
+{
+  "version": "v1-rule-based",
+  "weights": {
+    "coverage": 0.35,
+    "connected_region": 0.4,
+    "shape_irregularity": 0.25
+  },
+  "component_columns": {
+    "coverage": "coverage",
+    "connected_region": "large_region_share",
+    "shape_irregularity": "shape_irregularity"
+  },
+  "percentiles": [
+    5,
+    95
+  ],
+  "bounds": {
+    "coverage": [
+      0.02233982086181641,
+      0.5306615829467773
+    ],
+    "large_region_share": [
+      0.0,
+      0.7095204167904448
+    ],
+    "shape_irregularity": [
+      0.362644795008319,
+      0.6719994322613962
+    ]
+  },
+  "reference_split": "validation",
+  "reference_tiles": 24,
+  "note": "Hand-set weights from SPEC.md section 7, not fitted to error data. Score is a review priority, not a probability of error.",
+  "validation_scenes": [
+    "a42435",
+    "4e7c7f"
+  ]
+}

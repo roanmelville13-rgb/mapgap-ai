@@ -24,3 +24,4 @@ data/predictions/*
 .streamlit/secrets.toml
 .DS_Store
 src/*.egg-info/
+!data/processed/split.csv

@@ -22,9 +22,12 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] `features.py` finished (m² units, solidity, uncertainty only from real probability maps, ground-truth column guard)
 - [x] `scripts/run_analysis.py` → `results/metrics/features.csv` (48 tiles) + `feature_correlations.csv` + `results/examples/feature_extremes.png`; 72 tests pass
 - [x] Polygon-level features from Google's own outlines (+ `polygon_feature_extremes.png`); 78 tests pass
+- [x] Scene-level split (`data/processed/split.csv`): validation = Accra a42435 + Kampala; test = Accra d41d81 + Dar es Salaam; closest cross-split tiles 3,976 m apart
+- [x] Risk score v1 (0.35/0.40/0.25), 5–95th percentile bounds fitted on validation only → `results/metrics/risk_scoring_config.json`
+- [x] `results/metrics/risk_scores.csv`: score, per-feature points, explanation, overall + within-split ranks for 48 tiles; 89 tests pass
 
 ## Current
-- [ ] Week 2, Days 8–10: decide primary error metric (1−IoU vs FN rate) and dev/test scene split, then risk scoring (choose mask vs polygon features for v1 on dev scenes only)
+- [ ] Week 2, Days 11–12: fix the primary error metric, then the prioritisation experiment on the test split (random, single-feature, oracle, ECR@k)
 
 ## Next
 ### Week 1: Data and foundation
@@ -53,10 +56,10 @@ Update this file at the end of every session. Tick only what was actually run an
 
 ### Week 2: Algorithm and experiments
 **Days 8–10: Risk scoring**
-- [ ] Percentile/robust normalisation, fitted on dev areas only
-- [ ] Weighted v1 score (0.35 / 0.40 / 0.25), saved in config
-- [ ] Rank tiles; inspect top and bottom examples; edge-case tests
-- Milestone: reproducible risk-ranked tile list
+- [x] Percentile/robust normalisation, fitted on validation scenes only
+- [x] Weighted v1 score (0.35 / 0.40 / 0.25), saved in config + JSON
+- [x] Rank tiles (ties by tile ID); edge-case tests. Top/bottom inspection still to do
+- Milestone: reproducible risk-ranked tile list ✅ (2026-11-29)
 
 **Days 11–12: Evaluation experiment**
 - [ ] Random baseline (≥1,000 seeds, mean ± spread)
@@ -109,6 +112,10 @@ Update this file at the end of every session. Tick only what was actually run an
   (`acc_d41d81_r010_c009`). Tiles with only 1–2 outlines give noisy shape values.
   Whether any of this predicts error is untested (deliberately not checked against ground truth before the dev/test split).
 - Uncertainty features skipped: no per-pixel probability maps. Per-building confidence is in `confidence_*` columns, not in the v1 score.
+
+- Score saturation on the test split: Accra d41d81 is denser than anything in validation, so 11 of 24 test tiles
+  have at least one component clipped at 1 and 3 test tiles score exactly 100 (their order is then just by tile ID).
+  Options: wider percentiles (e.g. 1–99), or accept and report it. Decide before running the experiment.
 
 ## Deliverables
 - [ ] A. Python analysis system (tiles + predictions → 0–100 review-priority score)

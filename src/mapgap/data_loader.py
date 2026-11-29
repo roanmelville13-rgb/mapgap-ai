@@ -310,3 +310,38 @@ def estimate_scene_shift(prediction_polygons: gpd.GeoDataFrame, label_polygons: 
     best = max(fine_scores, key=fine_scores.get)
     before = _shift_scores(pred_big, labels, margin_px, [(0, 0)])[(0, 0)]
     return best[0] * resolution_m, best[1] * resolution_m, before, fine_scores[best]
+
+
+def make_scene_split(tiles: pd.DataFrame, validation_scenes: list[str], test_scenes: list[str]) -> pd.DataFrame:
+    """Assign whole scenes to 'validation' or 'test' (geographic grouping, never per tile).
+
+    Returns ``tile_id, scene_id, region, split``. Every scene must be listed exactly once.
+    """
+    overlap = set(validation_scenes) & set(test_scenes)
+    if overlap:
+        raise ValueError(f"Scenes in both splits: {sorted(overlap)}")
+    unknown = set(tiles["scene_id"]) - set(validation_scenes) - set(test_scenes)
+    if unknown:
+        raise ValueError(f"Scenes not assigned to any split: {sorted(unknown)}")
+    split = tiles[["tile_id", "scene_id", "region"]].copy()
+    split["split"] = np.where(split["scene_id"].isin(validation_scenes), "validation", "test")
+    return split.sort_values("tile_id").reset_index(drop=True)
+
+
+def min_cross_split_distance(tiles: pd.DataFrame, split: pd.DataFrame) -> float:
+    """Smallest edge-to-edge distance (metres) between any validation tile and any test tile.
+
+    Only tiles in the same CRS can be compared; tiles in different UTM zones are treated as far apart.
+    0 means two tiles touch (neighbours across splits), which must not happen.
+    """
+    merged = tiles.merge(split[["tile_id", "split"]], on="tile_id")
+    best = float("inf")
+    for crs, group in merged.groupby("crs"):
+        val = group[group["split"] == "validation"]
+        test = group[group["split"] == "test"]
+        if val.empty or test.empty:
+            continue
+        val_boxes = gpd.GeoSeries([box(*b) for b in val[["minx", "miny", "maxx", "maxy"]].to_numpy()], crs=crs)
+        for b in test[["minx", "miny", "maxx", "maxy"]].to_numpy():
+            best = min(best, float(val_boxes.distance(box(*b)).min()))
+    return best

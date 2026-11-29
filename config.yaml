@@ -69,6 +69,13 @@ features:
   large_region_factor: 5.0  # region counts as "large" if area > factor x median region area
   min_region_px: 16         # ignore specks smaller than this when measuring shape
 
+# Geographic split: whole scenes go to one side. Validation = fit normalisation (and any later tuning);
+# test = final evaluation only. Test holds one unseen city (Dar es Salaam) and one unseen Accra scene.
+split:
+  validation_scenes: [a42435, 4e7c7f]
+  test_scenes: [d41d81, 0a4c40]
+  min_gap_m: 128     # validation and test tiles must be at least one tile apart
+
 risk_scoring:
   # Provisional v1 weights from SPEC.md section 7, NOT fitted to data. Must sum to 1.
   weights:

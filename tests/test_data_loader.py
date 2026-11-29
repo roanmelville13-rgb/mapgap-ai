@@ -1,3 +1,4 @@
+import pandas as pd
 import numpy as np
 import pytest
 from affine import Affine
@@ -126,3 +127,29 @@ def test_estimate_scene_shift_recovers_known_offset():
     preds = apply_shift(labels, -3.0, 2.5)  # predictions displaced 3 m west, 2.5 m north
     dx, dy, before, after = estimate_scene_shift(preds, labels, [(0, 0, 100, 100)], resolution_m=0.25, max_shift_m=6)
     assert (dx, dy) == (3.0, -2.5) and after > 0.99 and before < after
+
+
+def test_scene_split_keeps_scenes_whole():
+    from mapgap.data_loader import make_scene_split
+    tiles = pd.DataFrame(dict(tile_id=["a1", "a2", "b1", "c1"], scene_id=["A", "A", "B", "C"], region=["x"] * 4))
+    split = make_scene_split(tiles, ["A", "C"], ["B"])
+    assert split.groupby("scene_id")["split"].nunique().max() == 1
+    assert split.set_index("tile_id")["split"].to_dict() == {"a1": "validation", "a2": "validation", "b1": "test", "c1": "validation"}
+
+
+def test_scene_split_rejects_unassigned_or_double_scenes():
+    from mapgap.data_loader import make_scene_split
+    tiles = pd.DataFrame(dict(tile_id=["a1", "b1"], scene_id=["A", "B"], region=["x"] * 2))
+    with pytest.raises(ValueError, match="not assigned"):
+        make_scene_split(tiles, ["A"], [])
+    with pytest.raises(ValueError, match="both"):
+        make_scene_split(tiles, ["A", "B"], ["B"])
+
+
+def test_cross_split_distance_detects_neighbours():
+    from mapgap.data_loader import min_cross_split_distance
+    tiles = pd.DataFrame(dict(tile_id=["v", "t"], crs=[CRS, CRS], minx=[0, 128], miny=[0, 0], maxx=[128, 256], maxy=[128, 128]))
+    split = pd.DataFrame(dict(tile_id=["v", "t"], split=["validation", "test"]))
+    assert min_cross_split_distance(tiles, split) == 0.0
+    tiles.loc[1, ["minx", "maxx"]] = [1128, 1256]
+    assert min_cross_split_distance(tiles, split) == 1000.0

@@ -2,13 +2,15 @@
 
 Reads:  data/processed/tiles.csv (ground-truth columns are dropped on load),
         data/predictions/predictions.csv, masks/, polygons/
-Writes: results/metrics/features.csv   one row per tile
+Writes: data/processed/split.csv       scene-level validation/test split
+        results/metrics/features.csv   one row per tile
+        results/metrics/risk_scoring_config.json   frozen v1 scoring (bounds fitted on validation only)
+        results/metrics/risk_scores.csv   score, per-feature contributions and ranks for every tile
         results/metrics/feature_correlations.csv   Spearman correlations between core features
         results/examples/feature_extremes.png   3 most extreme tiles for each mask feature
         results/examples/polygon_feature_extremes.png   same for polygon (model-outline) features
 
 No ground-truth mask or label file is opened by this script.
-Risk scoring will be added to this script in the next step (Week 2).
 
 Usage: python scripts/run_analysis.py
 """
@@ -24,7 +26,10 @@ from PIL import Image
 from shapely.geometry import box
 
 from mapgap.config import load_config
+from mapgap.data_loader import make_scene_split, min_cross_split_distance
 from mapgap.features import drop_ground_truth_columns, extract_tile_features, label_regions
+from mapgap.prioritization import rank_tiles
+from mapgap.risk_scoring import explain_score, fit_scoring_config, save_scoring_config, score_tiles
 
 # feature -> (direction that counts as "extreme", label for the figure)
 EXTREMES = {
@@ -87,7 +92,45 @@ def main() -> int:
 
     save_extremes(features, table.set_index("tile_id"), cfg, pred_dir)
     save_polygon_extremes(features, table.set_index("tile_id"), cfg, pred_dir)
+
+    score_and_rank(features, tiles, cfg)
     return 0
+
+
+def score_and_rank(features: pd.DataFrame, tiles: pd.DataFrame, cfg) -> None:
+    """Scene-level split, fit v1 normalisation on validation only, score and rank every tile."""
+    split = make_scene_split(tiles, cfg.split["validation_scenes"], cfg.split["test_scenes"])
+    gap = min_cross_split_distance(tiles, split)
+    if gap < float(cfg.split["min_gap_m"]):
+        raise RuntimeError(f"Validation and test tiles are only {gap:.0f} m apart (need >= {cfg.split['min_gap_m']} m)")
+    split.to_csv(cfg.processed_dir / "split.csv", index=False)
+    counts = split.groupby(["split", "scene_id"]).size().to_dict()
+    print(f"Split: {counts}; closest validation-test tiles are {gap:,.0f} m apart")
+
+    feats = features.merge(split[["tile_id", "split"]], on="tile_id").set_index("tile_id")
+    validation = feats[feats["split"] == "validation"]
+    config = fit_scoring_config(validation, cfg.weights, tuple(cfg.normalization_percentiles), "validation")
+    config["validation_scenes"] = cfg.split["validation_scenes"]
+    save_scoring_config(config, cfg.metrics_dir / "risk_scoring_config.json")
+
+    scored = score_tiles(feats, config)
+    scored.insert(0, "split", feats["split"]); scored.insert(0, "scene_id", feats["scene_id"])
+    overall = rank_tiles(scored["risk_score"])
+    scored["rank_overall"] = pd.Series(overall.index, index=overall.values)
+    scored["rank_in_split"] = 0
+    for name, group in scored.groupby("split"):
+        r = rank_tiles(group["risk_score"])
+        scored.loc[r.values, "rank_in_split"] = r.index.to_numpy()
+    scored["explanation"] = [explain_score(row, cfg.weights) for _, row in scored.iterrows()]
+    scored = scored.sort_values("rank_overall")
+    scored.reset_index().round(4).to_csv(cfg.metrics_dir / "risk_scores.csv", index=False)
+    print(f"Wrote {cfg.metrics_dir / 'risk_scores.csv'} and risk_scoring_config.json")
+    print("Bounds (fitted on validation):", config["bounds"])
+    print(scored.groupby("split")["risk_score"].describe()[["count", "mean", "min", "50%", "max"]].round(1).to_string())
+    print(scored[["scene_id", "split", "risk_score", "rank_overall", "rank_in_split"]].head(5).to_string())
+    print(scored[["scene_id", "split", "risk_score", "rank_overall", "rank_in_split"]].tail(3).to_string())
+    ties = scored["risk_score"].round(6).duplicated(keep=False).sum()
+    print(f"Tiles sharing an identical score: {ties}")
 
 
 def save_extremes(features: pd.DataFrame, table: pd.DataFrame, cfg, pred_dir) -> None:
