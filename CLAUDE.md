@@ -26,6 +26,9 @@ clearly; keep the system simple enough for Lucas to defend in an interview.
 5. **Connected components ≠ buildings.** A component in a semantic mask is a "predicted region",
    never a confirmed building. No instance-level claims unless we truly have instance data.
 6. Risk score is a ranking, not a probability of error ("80" ≠ 80% chance).
+   Tied scores: evaluation uses the expected value over random tie order (`selection_weights`);
+   tile-ID order is for display only. Never change scoring after seeing test results; post-hoc
+   variants are labelled "post hoc, not the primary result" and never replace the main results.
 7. If probability maps don't exist, omit uncertainty features. Never derive them from binary masks.
 8. Missing building in labels ≠ no building in reality. Document label dates and quality.
 9. Respect licences: don't commit or redistribute imagery whose licence forbids it.

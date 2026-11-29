@@ -28,6 +28,10 @@ aerial tile ──► AI building predictions ──► features ──► risk 
 - **Connected-region anomaly**: share of predicted area sitting in unusually large blobs (possible merged roofs).
 - **Shape irregularity**: 1 minus the area-weighted compactness of predicted regions.
 - Ground truth is used **only** for evaluation, never to compute the score.
+- **Split:** whole scenes are either validation (Accra a42435, Kampala) or test (Accra d41d81, Dar es Salaam).
+  Score normalisation is fitted on validation only and frozen in `results/metrics/risk_scoring_config.json`.
+- **Ties:** when tiles share a score, evaluation reports the expected result over a random order of the tied
+  tiles, so tie order cannot favour MapGap. The review queue lists ties by tile ID for display only.
 
 ## Data
 | Role | Source | Licence |

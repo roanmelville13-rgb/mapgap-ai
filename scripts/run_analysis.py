@@ -5,7 +5,8 @@ Reads:  data/processed/tiles.csv (ground-truth columns are dropped on load),
 Writes: data/processed/split.csv       scene-level validation/test split
         results/metrics/features.csv   one row per tile
         results/metrics/risk_scoring_config.json   frozen v1 scoring (bounds fitted on validation only)
-        results/metrics/risk_scores.csv   score, per-feature contributions and ranks for every tile
+        results/metrics/risk_scores.csv   score, per-feature contributions and DISPLAY ranks for every tile
+                                          (ties listed by tile ID; evaluation uses expected value over ties)
         results/metrics/feature_correlations.csv   Spearman correlations between core features
         results/examples/feature_extremes.png   3 most extreme tiles for each mask feature
         results/examples/polygon_feature_extremes.png   same for polygon (model-outline) features
@@ -121,6 +122,9 @@ def score_and_rank(features: pd.DataFrame, tiles: pd.DataFrame, cfg) -> None:
     for name, group in scored.groupby("split"):
         r = rank_tiles(group["risk_score"])
         scored.loc[r.values, "rank_in_split"] = r.index.to_numpy()
+    # Ranks are DISPLAY order (ties listed by tile ID). Evaluation never uses them: it takes the
+    # expected value over random tie order (see mapgap.prioritization, "TIE RULE").
+    scored["tie_group_size"] = scored.groupby(scored["risk_score"].round(9))["risk_score"].transform("size")
     scored["explanation"] = [explain_score(row, cfg.weights) for _, row in scored.iterrows()]
     scored = scored.sort_values("rank_overall")
     scored.reset_index().round(4).to_csv(cfg.metrics_dir / "risk_scores.csv", index=False)

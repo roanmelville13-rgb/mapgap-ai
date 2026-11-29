@@ -25,6 +25,8 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] Scene-level split (`data/processed/split.csv`): validation = Accra a42435 + Kampala; test = Accra d41d81 + Dar es Salaam; closest cross-split tiles 3,976 m apart
 - [x] Risk score v1 (0.35/0.40/0.25), 5–95th percentile bounds fitted on validation only → `results/metrics/risk_scoring_config.json`
 - [x] `results/metrics/risk_scores.csv`: score, per-feature points, explanation, overall + within-split ranks for 48 tiles; 89 tests pass
+- [x] Tie rule fixed: evaluation uses expected value over random tie order (`selection_weights`), tile-ID order is display only; 95 tests pass
+- [x] Ceiling effect written up as a limitation in `FINDINGS.md` and `research/paper.md` (method kept as fitted)
 
 ## Current
 - [ ] Week 2, Days 11–12: fix the primary error metric, then the prioritisation experiment on the test split (random, single-feature, oracle, ECR@k)
@@ -113,9 +115,9 @@ Update this file at the end of every session. Tick only what was actually run an
   Whether any of this predicts error is untested (deliberately not checked against ground truth before the dev/test split).
 - Uncertainty features skipped: no per-pixel probability maps. Per-building confidence is in `confidence_*` columns, not in the v1 score.
 
-- Score saturation on the test split: Accra d41d81 is denser than anything in validation, so 11 of 24 test tiles
-  have at least one component clipped at 1 and 3 test tiles score exactly 100 (their order is then just by tile ID).
-  Options: wider percentiles (e.g. 1–99), or accept and report it. Decide before running the experiment.
+- Score saturation on the test split (out-of-distribution Accra d41d81): method KEPT as fitted (Lucas, 2026-11-29);
+  documented in FINDINGS.md + paper Limitations.
+- Queued, only AFTER main results are locked: 1st–99th percentile sensitivity run, labelled "post hoc, not the primary result".
 
 ## Deliverables
 - [ ] A. Python analysis system (tiles + predictions → 0–100 review-priority score)
