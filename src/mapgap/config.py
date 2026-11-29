@@ -27,6 +27,10 @@ class MapGapConfig:
     results_dir: Path
     tile_size_m: float
     resolution_m: float
+    n_tiles_per_scene: int
+    edge_buffer_m: float
+    min_valid_fraction: float
+    scenes: tuple[dict[str, str], ...]
     connectivity: int
     large_region_factor: float
     min_region_px: int
@@ -45,6 +49,14 @@ class MapGapConfig:
     @property
     def processed_dir(self) -> Path:
         return self.data_dir / "processed"
+
+    @property
+    def tile_px(self) -> int:
+        """Tile edge length in pixels (size_m / resolution_m), checked to be a whole number."""
+        px = self.tile_size_m / self.resolution_m
+        if abs(px - round(px)) > 1e-6:
+            raise ValueError(f"tiles.size_m / tiles.resolution_m must be a whole number, got {px}")
+        return int(round(px))
 
     @property
     def metrics_dir(self) -> Path:
@@ -77,6 +89,10 @@ def load_config(path: Path | str = DEFAULT_CONFIG_PATH) -> MapGapConfig:
         results_dir=resolve(raw["paths"]["results_dir"]),
         tile_size_m=float(raw["tiles"]["size_m"]),
         resolution_m=float(raw["tiles"]["resolution_m"]),
+        n_tiles_per_scene=int(raw["tiles"]["n_tiles_per_scene"]),
+        edge_buffer_m=float(raw["tiles"]["edge_buffer_m"]),
+        min_valid_fraction=float(raw["tiles"]["min_valid_fraction"]),
+        scenes=tuple(dict(s) for s in raw.get("scenes", [])),
         connectivity=int(raw["features"]["connectivity"]),
         large_region_factor=float(raw["features"]["large_region_factor"]),
         min_region_px=int(raw["features"]["min_region_px"]),

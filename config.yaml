@@ -6,7 +6,20 @@ paths:
 
 tiles:
   size_m: 128          # tile edge length in metres
-  resolution_m: 0.25   # metres per pixel after resampling
+  resolution_m: 0.25   # metres per pixel after resampling (128 m / 0.25 m = 512 px)
+  n_tiles_per_scene: 10
+  edge_buffer_m: 5     # keep tiles at least this far inside the scene footprint
+  min_valid_fraction: 0.99   # drop tiles with missing (alpha = 0) imagery
+
+# Open Cities scenes. Paths are relative to paths.data_dir. Labels = ground truth, evaluation only.
+scenes:
+  - scene_id: a42435
+    region: acc
+    image_url: https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/acc/a42435/a42435.tif
+    labels: raw/open_cities/acc_a42435/a42435.geojson
+    stac_item: raw/open_cities/acc_a42435/a42435.json
+    image_licence: CC BY 4.0
+    label_licence: ODbL-1.0
 
 features:
   connectivity: 1           # 1 = 4-connected pixels, 2 = 8-connected

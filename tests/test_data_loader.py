@@ -38,3 +38,80 @@ def test_polygons_to_mask_burns_square():
 
 def test_polygons_to_mask_no_polygons_gives_empty():
     assert polygons_to_mask([], Affine.identity(), (5, 5)).sum() == 0
+
+
+# ---- real-file readers, tested on a tiny synthetic GeoTIFF written to a temp folder ----
+import geopandas as gpd
+import rasterio
+
+from mapgap.data_loader import (check_alignment, labels_to_tile_mask, load_label_polygons,
+                                read_image_window, read_scene_info)
+
+CRS = "EPSG:32630"
+
+
+@pytest.fixture
+def geotiff(tmp_path):
+    """100 x 100 px RGBA image, 1 m pixels, top-left corner at (1000, 2000) in UTM 30N.
+    Left half has alpha 255, right half alpha 0 (no imagery)."""
+    data = np.zeros((4, 100, 100), dtype=np.uint8)
+    data[0] = 200
+    data[3, :, :50] = 255
+    path = tmp_path / "scene.tif"
+    with rasterio.open(path, "w", driver="GTiff", width=100, height=100, count=4, dtype="uint8",
+                       crs=CRS, transform=Affine(1, 0, 1000, 0, -1, 2000)) as dst:
+        dst.write(data)
+    return path
+
+
+def test_read_scene_info(geotiff):
+    info = read_scene_info(geotiff)
+    assert info["crs"] == CRS and info["width"] == 100 and info["bounds"] == (1000, 1900, 1100, 2000)
+
+
+def test_read_image_window_resamples_and_reports_valid(geotiff):
+    rgb, valid, transform, crs = read_image_window(geotiff, (1000, 1900, 1100, 2000), out_px=50)
+    assert rgb.shape == (50, 50, 3) and rgb[..., 0].max() == 200
+    assert transform.a == 2.0 and (transform.c, transform.f) == (1000, 2000)
+    assert valid[:, :25].all() and not valid[:, 25:].any()
+
+
+def test_read_image_window_outside_bounds_raises(geotiff):
+    with pytest.raises(ValueError, match="not fully inside"):
+        read_image_window(geotiff, (1050, 1950, 1150, 2050), out_px=10)
+
+
+def test_read_image_window_invalid_bounds_raises(geotiff):
+    with pytest.raises(ValueError, match="Invalid bounds"):
+        read_image_window(geotiff, (1100, 1900, 1000, 2000), out_px=10)
+
+
+def test_labels_rasterised_in_the_right_place():
+    labels = gpd.GeoDataFrame(geometry=[box(1010, 1980, 1020, 1990)], crs=CRS)  # 10 x 10 m
+    mask = labels_to_tile_mask(labels, CRS, Affine(1, 0, 1000, 0, -1, 2000), (100, 100))
+    assert mask.sum() == 100
+    assert mask[10:20, 10:20].all()  # rows 10-19 (y 1990..1980), cols 10-19 (x 1010..1020)
+
+
+def test_alignment_crs_mismatch_raises():
+    labels = gpd.GeoDataFrame(geometry=[box(0, 0, 1, 1)], crs="EPSG:4326")
+    with pytest.raises(ValueError, match="CRS mismatch"):
+        check_alignment(labels, CRS, (0, 0, 10, 10))
+
+
+def test_alignment_no_overlap_raises():
+    labels = gpd.GeoDataFrame(geometry=[box(5000, 5000, 5010, 5010)], crs=CRS)
+    with pytest.raises(ValueError, match="inside the tile"):
+        check_alignment(labels, CRS, (0, 0, 100, 100), min_overlap_fraction=0.01)
+
+
+def test_load_label_polygons_reprojects(tmp_path):
+    path = tmp_path / "labels.geojson"
+    gpd.GeoDataFrame(geometry=[box(-0.24, 5.61, -0.2399, 5.6101)], crs="EPSG:4326").to_file(path)
+    labels = load_label_polygons(path, CRS)
+    assert labels.crs.to_epsg() == 32630 and 100 < labels.area.iloc[0] < 150  # ~11 m x 11 m
+
+
+def test_load_label_polygons_missing_file():
+    with pytest.raises(FileNotFoundError):
+        load_label_polygons("does/not/exist.geojson", CRS)

@@ -12,9 +12,12 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] Repo set up at `/mnt/project-files/mapgap-ai` (local git): pinned deps (Python 3.13.18), config.yaml, MIT licence, README
 - [x] `src/mapgap/` modules; core maths implemented (coverage, regions, shape, scoring, IoU, ranking, ECR@k, random/oracle)
 - [x] 49 pytest tests pass (synthetic masks only); Streamlit shell starts and renders empty state (checked in headless browser)
+- [x] Real data loading in `data_loader.py`: remote COG window reads, label loading/repair, CRS + overlap checks, rasterising
+- [x] `scripts/prepare_dataset.py`: 10 random 128 m tiles (512 px, 0.25 m/px) from Accra a42435 → `data/processed/` + `tiles.csv`
+- [x] `results/examples/first_tile.png` + `tiles_overview.png`: GT lines up with roofs (checked by eye); 58 tests pass
 
 ## Current
-- [ ] Week 1, Days 1–2: decide primary error metric; create the GitHub remote and push
+- [ ] Week 1, Days 3–4: add Google Open Buildings predictions to the same tiles (with per-scene shift), compute IoU; decide primary metric
 
 ## Next
 ### Week 1: Data and foundation
@@ -24,7 +27,7 @@ Update this file at the end of every session. Tick only what was actually run an
 - [ ] Decide primary error metric and write it down *before* any experiment
 - [x] Local repo, venv, `requirements.txt`, `config.yaml`, `.gitignore` (GitHub remote still to create)
 - [x] Load and display one real aerial tile with its ground-truth footprints
-- Milestone: a genuine image + annotations load and line up
+- Milestone: a genuine image + annotations load and line up ✅ (2026-11-29)
 
 **Days 3–4: Predictions and evaluation**
 - [ ] Get real predictions for the same tiles; convert to one mask format
@@ -82,6 +85,7 @@ Update this file at the end of every session. Tick only what was actually run an
 - No GitHub remote yet: repo is local only (needs Lucas to create/connect a GitHub repo)
 - Google polygons are shifted ~3–4.5 m from the drone labels; needs per-scene correction before IoU means anything
 - Date gap: labels 2018–19 vs Google v3 (2023 release); exact Google image dates unverified
+- Ground-truth labels miss some visible buildings, so some "false positives" will be real buildings (document; CLAUDE.md rule 8)
 - source.coop and Hugging Face are blocked from the cloud environment (Radiant MLHub S3 mirror works)
 
 ## Deliverables
@@ -96,4 +100,5 @@ Update this file at the end of every session. Tick only what was actually run an
 - `data_loader.estimate_scene_shift` raises NotImplementedError (logic is in `scripts/data_probe/offset.py`)
 - No `scripts/prepare_data.py`, `run_analysis.py`, `run_evaluation.py` yet
 - App pages other than Overview/About are placeholders
-- Nothing has been run on more than one real tile
+- Only 1 scene so far: all 10 tiles are dense (GT coverage 0.33–0.50); need more scenes for low-density tiles
+- Visible unlabelled roofs in several tiles (e.g. r002_c009, r003_c011, r004_c006): labels are incomplete
