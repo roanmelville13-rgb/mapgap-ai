@@ -35,9 +35,10 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] FINDINGS moved to `results/FINDINGS.md` (single source of truth): what worked, what didn't, examples, fitted variants, limitations
 - [x] Streamlit app: 6 pages (Overview, Map Explorer, Risk Analysis, Review Queue, Evaluation, About), all stats read from `results/`, empty states when files are missing; logic in `src/mapgap/app_data.py`, UI in `app/main.py`, theme in `.streamlit/config.toml`
 - [x] Clicked through every page in a headless browser (no exceptions or console errors); 8 screenshots in `results/screenshots/`; 122 tests pass (27 new app tests, incl. empty-state and real-results smoke tests)
+- [x] Research report `research/paper.md` (~3,700 words incl. tables and references, 2 tables, 3 figures): all 100 numbers checked by script against `results/metrics/`; 13 sources verified by search and listed with links in `research/references.md` (2 small details flagged "not checked")
 
 ## Current
-- [ ] Week 3, Days 18–19: research report draft (`research/paper.md`). Still optional: post hoc 1–99 percentile sensitivity run, labelled "post hoc, not the primary result"
+- [ ] Week 3, Days 20–21: Lucas reviews the paper draft; end-to-end check from a clean clone; README polish. Still optional: post hoc 1–99 percentile run, labelled "post hoc, not the primary result"
 
 ## Next
 ### Week 1: Data and foundation
@@ -92,8 +93,8 @@ Update this file at the end of every session. Tick only what was actually run an
 - Milestone: working interface on real saved results ✅ (2026-11-29)
 
 **Days 18–19: Research report**
-- [ ] Methods, dataset, scoring, results, figures, limitations, references (3–5 pages)
-- Milestone: complete draft report
+- [x] Methods, dataset, scoring, results, figures, limitations, references (3–5 pages)
+- Milestone: complete draft report ✅ (2026-11-30)
 
 **Days 20–21: Finalisation**
 - [ ] End-to-end test, bug fixes, reproducibility check from a clean clone
