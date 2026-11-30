@@ -65,8 +65,8 @@ Anything marked **[not verified]** was not tested and should be checked before r
 - Open Cities labels: **ODbL-1.0** (from the label STAC item). Attribute OpenStreetMap/Open Cities;
   share-alike applies to derived *databases* of labels.
 - The collection-level licence says "various", so **check each scene's own item JSON** before using it.
-- Google Open Buildings: Google's site says CC BY 4.0 / ODbL (your choice) **[not verified here: the site
-  was blocked]**. Check https://sites.research.google/gr/open-buildings/ before publishing.
+- Google Open Buildings: **CC BY 4.0 or ODbL v1.0, user's choice** (verified 2026-11-30 on
+  https://sites.research.google/open-buildings/ FAQ "How is the data licensed?"). We use it under CC BY 4.0.
 
 ## Option (a), not tested
 I didn't test a pretrained model here. Hugging Face is also blocked in this environment, and option (b) already
@@ -89,8 +89,8 @@ curl -sS https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level
 python scripts/data_probe/compare.py              # probe IoU + overlay figure
 python scripts/data_probe/offset.py               # shift check on 6 tiles
 ```
-The scripts use absolute `/mnt/project-files` paths for now. They will move to `config.yaml` when the repo
-is set up. To find the Google file for another city, compute the S2 level-6 cell token of its centre
+The probe scripts use paths relative to the repo root (`data/raw/`). They are one-off checks; the main
+pipeline in `scripts/*.py` reads everything from `config.yaml`. To find the Google file for another city, compute the S2 level-6 cell token of its centre
 with `s2sphere`.
 
 ## Next data steps

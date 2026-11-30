@@ -5,7 +5,8 @@ from shapely import wkt
 from shapely.geometry import box
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 
-D = "/mnt/project-files/mapgap-ai/data/raw"
+from pathlib import Path
+D = str(Path(__file__).resolve().parents[2] / "data" / "raw")  # repo-relative
 T = f"{D}/open_cities/acc_a42435"
 with rasterio.open(f"{T}/tile_acc_a42435_0.tif") as src:
     img = src.read([1, 2, 3]).transpose(1, 2, 0); tr, crs, shp = src.transform, src.crs, (src.height, src.width)

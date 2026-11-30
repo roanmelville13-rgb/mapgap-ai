@@ -4,7 +4,8 @@ from rasterio.features import rasterize
 from rasterio.transform import from_origin
 from shapely import wkt
 from shapely.geometry import box, shape
-D = "/mnt/project-files/mapgap-ai/data/raw"; T = f"{D}/open_cities/acc_a42435"
+from pathlib import Path
+D = str(Path(__file__).resolve().parents[2] / "data" / "raw"); T = f"{D}/open_cities/acc_a42435"
 crs = "EPSG:32630"
 lab = gpd.read_file(f"{T}/a42435.geojson").to_crs(crs)
 fp = gpd.GeoSeries([shape(json.load(open(f"{T}/a42435.json"))["geometry"])], crs=4326).to_crs(crs).iloc[0]

@@ -1,6 +1,7 @@
 # PROGRESS.md: MapGap AI
 
-Last updated: 2026-11-29. Plan follows SPEC.md §15 (3 weeks, ~10–15 h/week).
+**Status: FINAL (2026-11-30).** All deliverables done except the GitHub push (see Blockers).
+Last updated: 2026-11-30. Plan follows SPEC.md §15 (3 weeks, ~10–15 h/week).
 Update this file at the end of every session. Tick only what was actually run and checked.
 
 ## Completed
@@ -37,15 +38,22 @@ Update this file at the end of every session. Tick only what was actually run an
 - [x] Clicked through every page in a headless browser (no exceptions or console errors); 8 screenshots in `results/screenshots/`; 122 tests pass (27 new app tests, incl. empty-state and real-results smoke tests)
 - [x] Research report `research/paper.md` (~3,700 words incl. tables and references, 2 tables, 3 figures): all 100 numbers checked by script against `results/metrics/`; 13 sources verified by search and listed with links in `research/references.md` (2 small details flagged "not checked")
 
+- [x] Fresh-clone reproducibility test (2026-11-30): `git clone` → new venv → `pip install -r requirements.txt && pip install -e .` → all six README pipeline commands → `pytest` (122 passed) → `streamlit run app/main.py` (all 6 pages clicked in a headless browser, no exceptions or console errors). Every CSV/JSON in `results/metrics/` byte-identical to the committed files; every figure pixel-identical (only PNG metadata differs). Nothing broke; data step took ~2 min
+- [x] Licence audit (2026-11-30): per-scene STAC items checked (a42435, d41d81, 4e7c7f imagery CC BY 4.0; 0a4c40 imagery ODbL-1.0; labels ODbL-1.0); Google Open Buildings verified as CC BY 4.0 or ODbL v1.0 (user's choice) on its FAQ page. All allow redistribution with attribution. Only figure crops are committed; raw imagery/labels/predictions stay gitignored. Attribution added to README
+- [x] `scripts/data_probe/*.py`: absolute `/mnt/project-files` paths replaced with repo-relative paths
+- [x] README rewritten: description, motivation, pipeline diagram, data + licence table, install/reproduce/test/app commands, verified results, limitations, future work, credits
+- [x] `docs/demo_script.md` (2-minute demo, timed, with app actions) and `docs/pitch.md` (3-sentence pitch)
+
 ## Current
-- [ ] Week 3, Days 20–21: Lucas reviews the paper draft; end-to-end check from a clean clone; README polish. Still optional: post hoc 1–99 percentile run, labelled "post hoc, not the primary result"
+- [ ] Push to GitHub (waiting on Lucas: repo name, visibility, and a working GitHub login). Then set `app.github_url` in `config.yaml` and the clone URL in README
+- Optional, not run: post hoc 1–99 percentile run, labelled "post hoc, not the primary result"
 
 ## Next
 ### Week 1: Data and foundation
 **Days 1–2: Architecture and dataset**
 - [x] Verify Open Cities access, format, licence and resolution (via Radiant MLHub S3 mirror; source.coop blocked here)
 - [x] Verify a prediction source covering the same area (Google Open Buildings; per-building image date still unverified)
-- [ ] Decide primary error metric and write it down *before* any experiment
+- [x] Decide primary error metric and write it down *before* any experiment (1 − IoU, pre-registered in config.yaml)
 - [x] Local repo, venv, `requirements.txt`, `config.yaml`, `.gitignore` (GitHub remote still to create)
 - [x] Load and display one real aerial tile with its ground-truth footprints
 - Milestone: a genuine image + annotations load and line up ✅ (2026-11-29)
@@ -69,7 +77,7 @@ Update this file at the end of every session. Tick only what was actually run an
 **Days 8–10: Risk scoring**
 - [x] Percentile/robust normalisation, fitted on validation scenes only
 - [x] Weighted v1 score (0.35 / 0.40 / 0.25), saved in config + JSON
-- [x] Rank tiles (ties by tile ID); edge-case tests. Top/bottom inspection still to do
+- [x] Rank tiles (ties by tile ID); edge-case tests. Top/bottom inspected in `results/examples/` (Step 8)
 - Milestone: reproducible risk-ranked tile list ✅ (2026-11-29)
 
 **Days 11–12: Evaluation experiment**
@@ -97,13 +105,13 @@ Update this file at the end of every session. Tick only what was actually run an
 - Milestone: complete draft report ✅ (2026-11-30)
 
 **Days 20–21: Finalisation**
-- [ ] End-to-end test, bug fixes, reproducibility check from a clean clone
-- [ ] README with exact commands; licence; screenshots
-- [ ] Optional: deploy demo, record video, write pitch
-- Milestone: documented, evaluated research prototype
+- [x] End-to-end test, bug fixes, reproducibility check from a clean clone (2026-11-30, no breakages)
+- [x] README with exact commands; licence; screenshots
+- [x] Demo script + pitch written (`docs/`). Not done: deployed demo, recorded video
+- Milestone: documented, evaluated research prototype ✅ (2026-11-30)
 
 ## Blockers
-- No GitHub remote yet: repo is local only (needs Lucas to create/connect a GitHub repo)
+- No GitHub remote yet: repo is local only. The cloud session's GitHub token is invalid, so Lucas creates the repo and pushes (or reconnects GitHub)
 - Shift correction done, but it is one translation per scene; small leftover misalignment remains on some tiles
 - Date gap: labels 2018–19 vs Google v3 (2023 release); exact Google image dates unverified
 - Ground-truth labels miss some visible buildings (whole blocks in acc_d41d81_r010_c009), so some "false positives" will be real buildings (document; CLAUDE.md rule 8)
@@ -129,12 +137,12 @@ Update this file at the end of every session. Tick only what was actually run an
 - Queued, only AFTER main results are locked: 1st–99th percentile sensitivity run, labelled "post hoc, not the primary result".
 
 ## Deliverables
-- [ ] A. Python analysis system (tiles + predictions → 0–100 review-priority score)
-- [ ] B. Streamlit app "MapGap AI" (explorer, queue, evaluation, about)
-- [ ] C. Reproducible experiment vs random + single-feature baselines
-- [ ] D. Research report (3–5 pages)
-- [ ] E. Public GitHub repo (code, tests, README, licence, instructions, results)
-- [ ] F. Portfolio materials (screenshots / demo video / pitch), optional if time is short
+- [x] A. Python analysis system (tiles + predictions → 0–100 review-priority score)
+- [x] B. Streamlit app "MapGap AI" (explorer, queue, evaluation, about)
+- [x] C. Reproducible experiment vs random + single-feature baselines (verified from a fresh clone)
+- [x] D. Research report (`research/paper.md`)
+- [ ] E. GitHub repo: everything is committed and ready; push still to do
+- [x] F. Portfolio materials: 8 screenshots, demo script, pitch (no video recorded)
 
 ## Still stubs / not done
 - Visible unlabelled roofs in several tiles (e.g. r002_c009, r003_c011, r004_c006): labels are incomplete

@@ -6,7 +6,8 @@ from rasterio.enums import Resampling
 from shapely.geometry import box, shape
 
 SCENE_URL = "/vsicurl/https://radiant-mlhub.s3.us-west-2.amazonaws.com/open-cities-ai-challenge/train_tier_1/acc/a42435/a42435.tif"
-OUT = "/mnt/project-files/mapgap-ai/data/raw/open_cities/acc_a42435"
+from pathlib import Path
+OUT = str(Path(__file__).resolve().parents[2] / "data" / "raw" / "open_cities" / "acc_a42435")  # repo-relative
 TILE_M, OUT_PX = 256.0, 1024          # 256 m square, saved at 0.25 m/px
 
 labels = gpd.read_file(f"{OUT}/a42435.geojson")
